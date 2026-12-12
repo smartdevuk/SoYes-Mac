@@ -1,0 +1,68 @@
+# Listening with SoYes on Mac
+
+Download the [universal Mac installer](https://github.com/smartdevuk/SoYes-Mac/raw/refs/heads/main/downloads/SoYes-0.1.0-mac-universal.pkg) on macOS 13 or later. Both Intel and Apple Silicon are included. Close any existing copy before installing an update.
+
+This preview has an ad-hoc app signature, an unsigned installer and no notarization. macOS may block it. Review [Apple’s instructions on opening software safely](https://support.apple.com/en-gb/102445) before deciding whether to proceed. You can also [build locally](BUILD.md). The package places SoYes.app in Applications without adding startup items or running install scripts.
+
+## Connect speakers
+
+Open **Applications → SoYes** and choose **Speakers**. Allow local network access if macOS asks. Discovery runs on private IPv4 interfaces. If necessary, type the IPv4 address of one speaker from your router’s connected device list and choose **Discover**. SoYes can use it to find other rooms and remembers the address after a successful manual connection.
+
+If nothing appears, check that both devices are on the same home network. Guest Wi-Fi, client isolation, VPN routing and a firewall can interfere with discovery. Allow the app on trusted private networks only. No router port forwarding is required.
+
+- Click a room name to select it. This changes the controls without moving sound.
+- Click **+** to join that room to the selected group. Click its tick to separate it. Group changes happen immediately.
+- Press **G** for **Move here**. SoYes asks the destination to join first, then releases the original room. A room leading a separate group must be ungrouped before it can join. A failed handoff can leave both rooms together. Check the ticks before trying again.
+- Adjust one room with its own slider. The bottom slider adjusts the selected group. Check each room’s level before grouping.
+- **Save current** stores the group by speaker identifiers. A preset changes membership and leaves volume alone.
+- **This Mac** is a separate player. Switching controls between Mac and Sonos does not stop either player. Local audio cannot join a Sonos group.
+
+## Music and audiobooks
+
+Open **Settings → Add music**. Use one of these options.
+
+- **Network share** — Enter `//NAS/Music` or `smb://NAS/Music` with your server name or private IPv4 address. Windows-style backslashes are accepted too. Click **Save & scan** and use Finder’s sign-in prompt. Never type a username or password in the path.
+- **Already connected** — Choose a folder from Finder’s Locations with the folder button. SoYes looks up the SMB share behind the selected folder. Check the suggested **Sonos path**. For example, a folder at `/Volumes/Music/Jazz` may need `//NAS/Music/Jazz`. Use the server name as configured in Sonos.
+- **Local files** — Select any readable folder on your Mac. Leave **Sonos path** empty. Your Mac can also play files on mounted shares.
+
+If the connection prompt closes without a mount, use **Finder → Go → Connect to Server** (⌘K in Finder), enter `smb://NAS/Music`, sign in and then pick the mounted folder in SoYes. An automatic rescan avoids network sign-in prompts and keeps cached entries for missing volumes. If a mounted volume has a new name, update the folder selection. Allow access to selected network or removable volumes when macOS asks.
+
+Use **Add audiobooks** for a separate book folder. Avoid adding the same files through multiple roots. Removing a root drops it from the index and leaves files on disk alone. M3U playlists with network paths can use the **Sonos path** mappings.
+
+The initial tag and artwork scan can take a long time over Wi-Fi. Leave SoYes open. It checkpoints a large import and shows the file count in Settings. Subsequent scans reuse metadata. Unavailable folders retain earlier entries until a successful scan. Open Settings to see any folder errors. A rescan here is separate from a Sonos index update in **System**.
+
+Music can be browsed by album, artist, song, folder, genre and decade. Quick Play uses tags, artist names and seasonal keywords. Missing or inconsistent tags affect matching. M3U and M3U8 playlists must refer to indexed music files. Cover images can come from tags or artwork files such as cover.jpg and folder.jpg.
+
+SoYes finds the audio files independently of the speakers’ index. A playback request can send up to 1,000 entries to the queue at once. For large collections, open a collection and choose a page. Speaker capacity still applies. **Play now** starts a new music queue. **Play next** and **Add to queue** preserve the existing queue. Save a queue as a local playlist to retain durable references to your indexed files.
+
+The position strip uses measured loudness for eligible MP3, FLAC or PCM WAV files. Long files, unavailable audio and unsupported formats use a repeating progress graphic. Click or drag the strip to seek when a duration is available. Some streams do not support seeking.
+
+For an audiobook, choose a book or folder to start its chapters in order. Select a chapter to start there. **Continue** shows partially played chapters. The bookmark icon in the player saves the current position in **Recently played**. DRM-protected downloads are unsupported. M4B support depends on the underlying codec and player. SoYes treats an audiobook file as one track.
+
+### Two ways to reach the speakers
+
+**Direct shares** are enabled by default. If the speakers already know the network share and its login, they can read the selected files from the NAS. The queue can continue when the computer sleeps. Add or change share credentials in the official Sonos app. Finder manages the sign-in credentials separately from Sonos.
+
+**Streaming through this Mac** is used for local or unmapped folders and when direct sharing is switched off. Allow incoming connections on your trusted home network if macOS asks. SoYes selects a private network interface and an available port for the speaker. Keep the Mac awake and the app open. Quitting SoYes invalidates temporary queue links. Start playback again after reopening. The app does not transcode audio.
+
+## Podcasts and radio
+
+Export subscriptions from SoYes for Android, Wave or another podcast app. Copy the OPML file to a folder accessible from your Mac and choose **Podcasts → Import OPML**. Alternatively, enter a show name or feed URL, choose **Search**, open a show and subscribe. SoYes refreshes stale subscriptions while running and can import up to 300 feeds. Episode availability follows the publisher’s feed.
+
+Click an episode cover to play, or its title for notes, published chapters and resume controls. If direct playback fails, choose **Play via this Mac** in the episode menu. Playback speed is available on this Mac. A podcast sent to Sonos plays at normal speed. Stream compatibility and seeking vary by publisher.
+
+Use **Radio** to search UK or worldwide stations or paste a direct audio URL. A station’s website address is usually different from its stream URL. Use the heart to save a local shortcut. **Sonos library** lists favourites, stations, radio shows, playlists and the native music index supplied by the speaker. A service shortcut that cannot be played directly may offer **Find episodes**. Some services require their original app.
+
+## Storage and connections
+
+SoYes stores library metadata, preferences, bookmarks, playlists, subscriptions and history under `~/Library/Application Support/SoYes`. These files can contain private addresses or subscription links. Keep them and OPML exports private. Copy the folder while the app is closed to back it up. The original audio stays where it is.
+
+Control traffic and local audio use local HTTP. The controller window is served on a temporary loopback address. A separate media listener opens on the speaker-facing private network interface when required, with random links checked against known speaker addresses. No control API is forwarded. Direct mode passes network paths to the speakers. A direct podcast or radio URL can include a token and is sent to the selected speaker.
+
+Directory searches contact Apple Podcasts or Radio Browser. Subscriptions, notes, images and streams contact their publishers. Normal music library searches run locally. Speaker administration changes the actual system. Alarm edits and changes to speaker buttons, room names and sound settings affect other controllers too.
+
+## Mac controls and removal
+
+Use **⌘K** to search, **⌘,** for Settings, **Space** to play or pause, **G** for rooms, **Q** for the queue and **?** for more shortcuts. The **Playback** menu offers Play or Pause (⌘P), Previous (⌘[), Next (⌘]), Rooms (⌘G) and Queue (⌘J). Closing the window quits the player. A speaker reading a direct share or radio stream can continue playing.
+
+To remove SoYes, quit and move SoYes.app from Applications to the Bin. Your index, playlists and settings remain in your user profile. To back them up, copy the SoYes folder from Application Support while the app is closed. Eject network volumes separately in Finder when finished.

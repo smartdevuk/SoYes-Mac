@@ -1,0 +1,21 @@
+{
+  "name": "soyes",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "esbuild ui/main.jsx --bundle --minify --legal-comments=linked --loader:.woff2=file --external:/*.webp --asset-names=[name] --outfile=web/app.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.0",
+    "@fontsource-variable/space-grotesk": "^5.2.0",
+    "@fontsource/ibm-plex-mono": "^5.2.0",
+    "lucide-react": "^0.563.0",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "esbuild": "^0.27.0",
+    "prettier": "^3.10.2"
+  }
+}

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>en_GB</string>
+  <key>CFBundleDisplayName</key><string>SoYes</string>
+  <key>CFBundleName</key><string>SoYes</string>
+  <key>CFBundleExecutable</key><string>SoYes</string>
+  <key>CFBundleIconFile</key><string>SoYes.icns</string>
+  <key>CFBundleIdentifier</key><string>uk.smartdev.SoYes</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSLocalNetworkUsageDescription</key><string>SoYes needs your local network to find and control Sonos speakers and stream files to them.</string>
+  <key>NSNetworkVolumesUsageDescription</key><string>SoYes reads your selected network folders to index and play music and audiobooks.</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>SoYes reads audio in folders you choose on external drives.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>SoYes reads audio and podcast subscriptions you choose on your desktop.</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>SoYes reads audio and podcast subscriptions you choose in Documents.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>SoYes reads audio and podcast subscriptions you choose in Downloads.</string>
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsLocalNetworking</key><true/>
+    <key>NSAllowsArbitraryLoadsInWebContent</key><true/>
+  </dict>
+</dict>
+</plist>
