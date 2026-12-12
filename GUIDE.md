@@ -47,7 +47,7 @@ For an audiobook, choose a book or folder to start its chapters in order. Select
 
 ## Podcasts and radio
 
-Export subscriptions from SoYes for Android, Wave or another podcast app. Copy the OPML file to a folder accessible from your Mac and choose **Podcasts → Import OPML**. Alternatively, enter a show name or feed URL, choose **Search**, open a show and subscribe. SoYes refreshes stale subscriptions while running and can import up to 300 feeds. Episode availability follows the publisher’s feed.
+Export subscriptions from SoYes for Android or another podcast app. Copy the OPML file to a folder accessible from your Mac and choose **Podcasts → Import OPML**. Alternatively, enter a show name or feed URL, choose **Search**, open a show and subscribe. SoYes refreshes stale subscriptions while running and can import up to 300 feeds. Episode availability follows the publisher’s feed.
 
 Click an episode cover to play, or its title for notes, published chapters and resume controls. If direct playback fails, choose **Play via this Mac** in the episode menu. Playback speed is available on this Mac. A podcast sent to Sonos plays at normal speed. Stream compatibility and seeking vary by publisher.
 

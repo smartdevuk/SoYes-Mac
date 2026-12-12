@@ -24,7 +24,7 @@ SoYes scans the folders itself. It can find music beyond the [65,000-track limit
 
 - **Quick Play** rotates artists across up to 24 tracks. Try Indie, UK indie, Rock, Pop, Classical and All songs. Summer and Christmas appear in season when matching music is available.
 - **Recently played** brings songs, stations, mixes, playlists, episodes and books back to the home screen. Playback positions and bookmarks stay on this Mac.
-- **Podcasts** supports show search, RSS or Atom addresses, OPML import and export, episode notes and published chapters. Transfer subscriptions from SoYes for Android or Wave using OPML.
+- **Podcasts** supports show search, RSS or Atom addresses, OPML import and export, episode notes and published chapters. Transfer subscriptions from SoYes for Android using OPML.
 - **Radio** combines stations saved on Sonos with local favourites, direct streams and the Radio Browser directory.
 - **Queue** supports play next, append, drag to reorder, remove and save. Play now replaces the current music queue. A live stream can play separately from it.
 - **Mac shortcuts** open Settings with ⌘, and search with ⌘K. The Playback menu controls the active output, rooms and queue.
