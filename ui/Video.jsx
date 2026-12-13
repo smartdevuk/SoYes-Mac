@@ -154,16 +154,21 @@ function Player({ file, room, group, done }) {
     [clean, hide] = useState(false)
   const [delay, update] = useState(() => clampDelay(prefs.pictureDelay?.[room.coordinator]))
   const drag = useRef(false),
-    timer = useRef()
+    timer = useRef(),
+    loading = useRef()
   useEffect(() => {
     const d = ref.current,
       video = screen.current
     d.showModal()
     const url = URL.createObjectURL(file)
     video.muted = true
+    loading.current = setTimeout(() => {
+      fail('The video did not finish opening. Try a shorter local MP4 with H.264 video and stereo AAC sound.')
+    }, 15000)
     video.src = url
     return () => {
       clearTimeout(timer.current)
+      clearTimeout(loading.current)
       movie.current?.close()
       video.removeAttribute('src')
       video.load()
@@ -172,9 +177,29 @@ function Player({ file, room, group, done }) {
     }
   }, [])
   function fail(message) {
+    clearTimeout(loading.current)
     movie.current?.close()
     test(false)
     warn(message || 'This video could not be played. Try MP4 with stereo AAC.')
+  }
+  function inspect(e) {
+    // On some WebKit builds track lists and picture dimensions do not
+    // settle in the same event. Recheck once the first frame is available.
+    const v = e.currentTarget
+    if (v.videoWidth && Number.isFinite(v.duration) && v.duration > 0 && v.audioTracks?.length !== 0) {
+      clearTimeout(loading.current)
+      duration(v.duration)
+      return
+    }
+    if (e.type !== 'canplay') return
+    clearTimeout(loading.current)
+    loading.current = setTimeout(() => {
+      if (!v.videoWidth || !Number.isFinite(v.duration) || v.duration <= 0)
+        fail('Choose a video with a picture and a known length.')
+      else if (v.audioTracks?.length === 0)
+        fail('No playable soundtrack found. Try an MP4 with stereo AAC sound.')
+      else duration(v.duration)
+    }, 650)
   }
   function connect() {
     if (started || !length) return
@@ -241,19 +266,12 @@ function Player({ file, room, group, done }) {
         playsInline
         muted
         ref={screen}
-        onLoadedMetadata={(e) => {
-          const v = e.currentTarget
-          if (
-            !v.videoWidth ||
-            !Number.isFinite(v.duration) ||
-            v.duration <= 0 ||
-            v.audioTracks?.length === 0
-          )
-            fail()
-          else duration(v.duration)
-        }}
+        preload="auto"
+        onLoadedMetadata={inspect}
+        onLoadedData={inspect}
+        onCanPlay={inspect}
         onError={() => {
-          if (screen.current?.getAttribute('src')) fail()
+          if (screen.current?.getAttribute('src')) fail('This desktop player cannot decode the video. Try a local H.264 MP4 with stereo AAC.')
         }}
         onClick={() => {
           if (!measure) hide(!clean)

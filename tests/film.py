@@ -53,7 +53,7 @@ with sync_playwright() as p:
         w.goto(sys.stdin.readline().strip())
         w.get_by_role("button",name="Speakers",exact=True).first.click()
         w.get_by_label("Choose a local video").set_input_files(os.environ["SOYES_VIDEO"])
-        expect(button("Connect soundtrack")).to_be_enabled()
+        expect(button("Connect soundtrack")).to_be_enabled(timeout=16000)
         assert not events
         button("Connect soundtrack").click()
         expect(button("Measure")).to_be_enabled(timeout=16000)
@@ -111,6 +111,12 @@ with sync_playwright() as p:
     except Exception:
         print("Issues",issues,"events",events[-5:])
         print(w.get_by_role("dialog").all_text_contents())
+        print("Media support",w.evaluate("""() => {
+          const v=document.querySelector('.videoSync video') || document.createElement('video')
+          return {width:v.videoWidth,duration:v.duration,state:v.readyState,error:v.error?.code,
+            message:v.error?.message,tracks:v.audioTracks?.length,mp4:v.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"'),
+            audio:typeof window.AudioContext,worklet:typeof AudioWorkletNode}
+        }"""))
         w.screenshot(path=str(root/"out"/"film-error.png"))
         raise
     finally:
