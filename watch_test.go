@@ -185,5 +185,30 @@ func TestWatchBrowser(t *testing.T) {
 	if hz < 418 || hz > 462 {
 		t.Fatalf("unexpected decoded test frequency %.0f Hz", hz)
 	}
+	// A real double note should be audible in the one relayed stream.
+	// Count upward crossings in overlapping 50 ms windows at 8 kHz.
+	cue := -1
+	matched := false
+	for begin := 0; begin+800 <= len(data); begin += 200 {
+		crossings := 0
+		var last int16
+		for i := begin; i < begin+800; i += 2 {
+			sample := int16(uint16(data[i]) | uint16(data[i+1])<<8)
+			if last < 300 && sample >= 300 {
+				crossings++
+			}
+			last = sample
+		}
+		if crossings >= 35 && crossings <= 39 {
+			cue = begin
+		}
+		if cue >= 0 && begin-cue <= 3000 && crossings >= 47 && crossings <= 52 {
+			matched = true
+			break
+		}
+	}
+	if !matched {
+		t.Fatal("check timing did not relay the two-note cue")
+	}
 	t.Logf("PASS %.2f seconds of audio, %.1f Hz, one start and stop", seconds, hz)
 }

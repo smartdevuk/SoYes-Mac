@@ -71,7 +71,8 @@ Drag the timeline to preview a frame. Release once to jump. The picture holds at
 2. Choose **Open tab player**. If the default browser is unsupported, use **Copy link** and paste it into desktop Chrome or Edge on this computer. The private link works once for five minutes.
 3. Choose **a single tab** and turn on **Share tab audio**. Connecting replaces the selected rooms’ playback. Once the player says **Live**, press play in the original tab and return to the SoYes browser player. Control the source in its own tab.
 4. Adjust the picture by up to **3 seconds** in the tab player. The starting value comes from the main room, capped at three seconds. The browser adds some processing time. If you see an action first, increase the delay. If you hear it first, reduce it.
-5. Choose **Stop sharing** in the player or in SoYes. Closing SoYes also closes the relay.
+5. To check timing on the live connection, pause the original tab and choose **Check timing → Play test note**. If the ring lights up first, choose **Ring first**. If the note comes first, choose **Sound first**. Repeat as needed and choose **Done**. The adjustment lasts for this player session. Use **−** or **+** to change the delay by 50 ms while watching. Press **F** for full screen.
+6. Choose **Stop sharing** in the player or in SoYes. Closing SoYes also closes the relay.
 
 The browser asks for access to a tab you choose. It processes the picture in a short rolling memory buffer and sends only the soundtrack to Sonos via this computer. No microphone or recording file is needed. Search terms go to YouTube when you open a search. The original site runs in the browser with its own controls and account settings. Share only content you have permission to use. Protected media, some browsers and rooms with longer delays may not work. Keep the player tab in front while watching.
 

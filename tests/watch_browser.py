@@ -79,17 +79,18 @@ def measure(w, wanted):
     assert wanted-70 < age < wanted+(280 if real else 170), ages
 
 with sync_playwright() as p:
-    args = ['--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling',
-            '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows']
+    args = []
     if real:
         args.append('--auto-select-tab-capture-source-by-title='+title)
     browser = p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'), headless=True, args=args,
-        ignore_default_args=['--mute-audio'] if real else [])
+        ignore_default_args=['--mute-audio', '--disable-background-timer-throttling',
+        '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] if real else [])
     context = browser.new_context(viewport={'width': 960, 'height': 540})
     if real:
         source = context.new_page()
-        source.set_content('<title>'+title+'</title><body></body>')
-        source.evaluate('()=>{'+generator+';generate(true)}')
+        source.set_content('<title>'+title+'</title><body><button>Start clock</button></body>')
+        source.evaluate('()=>{'+generator+';document.querySelector("button").onclick=()=>generate(true)}')
+        source.get_by_role('button',name='Start clock').click()
     w = context.new_page()
     w.set_default_timeout(10000)
     if not real:
@@ -102,6 +103,11 @@ with sync_playwright() as p:
     w.goto(url)
     choose = w.get_by_role('button', name='Choose a tab with sound')
     choose.wait_for()
+    if os.environ.get("SOYES_TAB_SHOT"):
+        w.set_viewport_size(dict(width=1240,height=820))
+        w.evaluate("document.fonts.ready")
+        w.screenshot(path=os.environ["SOYES_TAB_SHOT"],animations='disabled')
+        w.set_viewport_size(dict(width=960,height=540))
     assert '#' not in w.url
     other = context.new_page()
     other.goto(url)
@@ -134,14 +140,59 @@ with sync_playwright() as p:
     delay = w.get_by_label('Picture delay in milliseconds')
     assert delay.get_attribute('max') == '3000' and delay.input_value()=='750'
     measure(w,750)
+    # No element inside the player owns the keyboard when the picker closes.
+    w.evaluate("document.activeElement.blur()")
+    w.keyboard.press('f')
+    w.locator('main:fullscreen').wait_for()
+    w.keyboard.press('f')
+    w.locator('main:fullscreen').wait_for(state='detached')
+    w.keyboard.press('Equal')
+    assert delay.input_value()=='800'
+    w.keyboard.press('Minus')
+    assert delay.input_value()=='750'
+    w.get_by_role('button',name='Check timing').click()
+    box=w.get_by_role('dialog',name='Check timing')
+    box.wait_for()
+    assert w.evaluate('document.querySelector("dialog").matches(":modal")')
+    w.evaluate("""() => {
+        const ring=document.querySelector('.ring')
+        window.pulseMs=null
+        document.querySelector('dialog button.start').addEventListener('click',() => {
+          const begin=performance.now()
+          const ob=new MutationObserver(() => {
+            if(!ring.classList.contains('pulse'))return
+            window.pulseMs=performance.now()-begin
+            ob.disconnect()
+          })
+          ob.observe(ring,{attributes:true})
+        },{once:true})
+    }""")
+    box.get_by_role('button',name='Play test note').click()
+    assert box.get_by_role('button',name='Ring first').is_disabled()
+    box.locator(".ring.pulse").wait_for()
+    timing=w.evaluate("window.pulseMs")
+    assert 720 <= timing <= 930, timing
+    print('Check timing pulse',round(timing,1),'ms',flush=True)
+    if os.environ.get('SOYES_TIMING_SHOT'):
+        w.screenshot(path=os.environ['SOYES_TIMING_SHOT'])
+    box.get_by_role('button',name='Ring first').click()
+    assert delay.input_value()=='800'
+    box.get_by_role('button',name='Sound first').click()
+    assert delay.input_value()=='750'
+    box.get_by_role('button',name='Done').click()
+    box.wait_for(state='hidden')
     delay.fill('3000')
     assert w.get_by_label('Picture 50 ms later').is_disabled()
+    w.keyboard.press('Equal')
+    assert delay.input_value()=='3000'
     w.wait_for_timeout(3300)
     measure(w,3000)
     w.mouse.move(320,440)
     w.get_by_label('Picture 50 ms earlier').click()
     assert delay.input_value()=='2950'
     delay.fill('0')
+    w.keyboard.press('Minus')
+    assert delay.input_value()=='0'
     w.wait_for_timeout(1400)
     measure(w,0)
     w.get_by_label('Full screen').click()

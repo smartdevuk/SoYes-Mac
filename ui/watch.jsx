@@ -9,6 +9,7 @@ import {
   ScreenShareOff,
   Speaker,
   ExternalLink,
+  AudioLines,
 } from 'lucide-react'
 import { Soundtrack } from './soundtrack.mjs'
 import { TabFrames, tabDelay, MAX_TAB_DELAY, validateTab, tabConstraints } from './tabFrames.mjs'
@@ -28,9 +29,12 @@ async function request(path, body = {}) {
     body: JSON.stringify(body),
   })
   if (r.status === 403)
-    throw Error('This link has expired or has been used. Open the tab player again from Video in SoYes.')
+    throw Error(
+      'This link has expired or has been used. Open the tab player again from Video in SoYes.',
+    )
   const result = await r.json().catch(() => null)
-  if (!r.ok || !result) throw Error(result?.error || 'Check SoYes is open and the room is connected.')
+  if (!r.ok || !result)
+    throw Error(result?.error || 'Check SoYes is open and the room is connected.')
   return result
 }
 async function relay(op, data) {
@@ -46,6 +50,61 @@ function stopTracks(stream) {
   stream?.getTracks().forEach((t) => t.stop())
 }
 
+// An explicit local timing cue on the existing speaker stream. It can be
+// checked with the original tab paused, without starting a second player.
+function TimingCheck({ sound, delay, adjust, close }) {
+  const box = useRef(),
+    timer = useRef()
+  const [phase, set] = useState('idle')
+  const busy = phase === 'waiting' || phase === 'pulse'
+  useEffect(() => {
+    const dialog = box.current
+    dialog.showModal()
+    dialog.querySelector('button.start').focus()
+    return () => {
+      clearTimeout(timer.current)
+      sound.node?.port.postMessage('cancel')
+      dialog.close()
+    }
+  }, [sound])
+  function cue() {
+    if (busy || !sound.ready || sound.closed) return
+    sound.node.port.postMessage('cue')
+    set('waiting')
+    timer.current = setTimeout(() => {
+      set('pulse')
+      timer.current = setTimeout(() => set('again'), 550)
+    }, delay)
+  }
+  return (
+    <dialog ref={box} className="timing" aria-labelledby="check-title" onCancel={close}>
+      <h2 id="check-title">Check timing</h2>
+      <p>
+        Pause the original tab and check the room volume. The ring should light up on the first
+        note.
+      </p>
+      <div className={'ring ' + phase} aria-hidden="true">
+        <AudioLines />
+      </div>
+      <output>Picture +{delay} ms</output>
+      <div className="timingButtons">
+        <button disabled={busy || !delay} onClick={() => adjust(delay - 50)}>
+          Sound first <small>−50 ms</small>
+        </button>
+        <button disabled={busy || delay >= MAX_TAB_DELAY} onClick={() => adjust(delay + 50)}>
+          Ring first <small>+50 ms</small>
+        </button>
+      </div>
+      <div className="timingButtons">
+        <button className="start" disabled={busy} onClick={cue}>
+          {busy ? 'Listen…' : phase === 'idle' ? 'Play test note' : 'Play again'}
+        </button>
+        <button onClick={close}>Done</button>
+      </div>
+    </dialog>
+  )
+}
+
 function Watch({ info }) {
   const surface = useRef(),
     stage = useRef(),
@@ -57,6 +116,7 @@ function Watch({ info }) {
     [hidden, hide] = useState(false)
   const [delay, change] = useState(tabDelay(info.delay))
   const [echo, local] = useState(false)
+  const [checking, check] = useState(false)
   const running = ['Connecting', 'Buffering', 'Live'].includes(state)
   const supported = TabFrames.supported()
   function stop(message = '') {
@@ -69,6 +129,7 @@ function Watch({ info }) {
     }
     if (document.fullscreenElement === stage.current) document.exitFullscreen().catch(() => {})
     clearTimeout(timer.current)
+    check(false)
     hide(false)
     local(false)
     report('')
@@ -88,11 +149,12 @@ function Watch({ info }) {
   function tools() {
     clearTimeout(timer.current)
     hide(false)
-    if (state === 'Live') timer.current = setTimeout(() => hide(true), 3600)
+    if (state === 'Live' && !checking) timer.current = setTimeout(() => hide(true), 3600)
   }
   useEffect(() => {
     tools()
-  }, [state, full])
+    if (state !== 'Live') check(false)
+  }, [state, full, checking])
   async function choose() {
     if (active.current) return
     const s = {}
@@ -155,17 +217,31 @@ function Watch({ info }) {
       warn('Full screen is unavailable in this window.')
     }
   }
-  function keys(e) {
-    tools()
-    if (e.key.toLowerCase() === 'f' && running && !e.repeat && !e.metaKey && !e.ctrlKey) expand()
-  }
+  // The picker removes the launch button from the DOM. Keyboard focus
+  // can land on the body, outside the player, after choosing a tab.
+  useEffect(() => {
+    if (!running || checking) return
+    function keys(e) {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+      tools()
+      if (e.key.toLowerCase() === 'f' && !e.repeat) {
+        e.preventDefault()
+        expand()
+      }
+      if (e.key === '+' || e.key === '-' || e.key === '=') {
+        e.preventDefault()
+        adjust(delay + (e.key === '-' ? -50 : 50))
+      }
+    }
+    window.addEventListener('keydown', keys)
+    return () => window.removeEventListener('keydown', keys)
+  }, [state, checking, delay])
   return (
     <main
       ref={stage}
       className={(running ? 'watching ' : '') + (hidden ? 'hidden' : '')}
       onPointerMove={tools}
       onFocus={tools}
-      onKeyDown={keys}
     >
       <canvas
         ref={surface}
@@ -189,8 +265,8 @@ function Watch({ info }) {
               <ol>
                 <li>Open a video in another tab in this browser. Pause it while connecting.</li>
                 <li>
-                  Choose that tab below and turn on <b>Share tab audio</b>. This replaces playback in
-                  your selected rooms.
+                  Choose that tab below and turn on <b>Share tab audio</b>. This replaces playback
+                  in your selected rooms.
                 </li>
                 <li>
                   Press play in the original tab, then return here to watch. Use the original tab to
@@ -205,20 +281,20 @@ function Watch({ info }) {
                 Open YouTube <ExternalLink />
               </a>
               <p className="fine">
-                Share only content you have permission to play. A rolling picture buffer stays in memory
-                for timing. Only sound goes to Sonos. Keep SoYes open.
+                Share only content you have permission to play. A rolling picture buffer stays in
+                memory for timing. Only sound goes to Sonos. Keep SoYes open.
               </p>
             </>
           ) : (
             <p>
-              Open a fresh link in desktop Chrome or Edge. This browser doesn’t provide the tab picker or
-              low-latency video tools.
+              Open a fresh link in desktop Chrome or Edge. This browser doesn’t provide the tab
+              picker or low-latency video tools.
             </p>
           )}
           {info.limited && (
             <p>
-              The room’s saved delay is over three seconds. This player stops at three seconds, so the
-              picture may still be early.
+              The room’s saved delay is over three seconds. This player stops at three seconds, so
+              the picture may still be early.
             </p>
           )}
           {problem && <p role="alert">{problem}</p>}
@@ -230,11 +306,30 @@ function Watch({ info }) {
               <Speaker />
               {info.room}
             </span>
+            {state === 'Live' && (
+              <button
+                className="check"
+                onClick={() => check(true)}
+                aria-label="Check timing"
+                title="Check timing"
+              >
+                <AudioLines />
+                <b>Check timing</b>
+              </button>
+            )}
             <button onClick={() => stop('Sharing stopped.')}>
               <ScreenShareOff />
               Stop sharing
             </button>
           </header>
+          {checking && state === 'Live' && active.current?.sound && (
+            <TimingCheck
+              sound={active.current.sound}
+              delay={delay}
+              adjust={adjust}
+              close={() => check(false)}
+            />
+          )}
           {state !== 'Live' && (
             <div className="message">
               {state === 'Connecting' ? 'Connecting to Sonos…' : 'Filling the speaker buffer…'}
@@ -315,8 +410,8 @@ async function start() {
         <section className="intro">
           <h1>Open a fresh player</h1>
           <p>
-            Keep SoYes running. In Video, choose Open tab player. Each link works once on this computer
-            for five minutes.
+            Keep SoYes running. In Video, choose Open tab player. Each link works once on this
+            computer for five minutes.
           </p>
         </section>
       </main>,

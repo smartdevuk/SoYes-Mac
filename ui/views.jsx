@@ -1,3 +1,4 @@
+import { version as appVersion } from '../package.json'
 import { Scenes } from './Listening'
 import { timedMix } from './timedMix.mjs'
 import React, { useState, useRef, useEffect } from 'react'
@@ -529,7 +530,7 @@ export function LibrarySettings() {
         ))}
       </div>
       <div className="block">
-        <h3>SoYes for Mac · 0.2.0 preview</h3>
+        <h3>SoYes for Mac · {appVersion} preview</h3>
         <p>
           Speaker controls work on your home network. Allow SoYes on private networks for discovery and
           streaming. Podcast searches use Apple Podcasts UK. Station searches use Radio Browser. External

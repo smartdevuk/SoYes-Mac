@@ -188,6 +188,7 @@ header {
   padding-bottom: 46px;
 }
 header span {
+  flex: 1;
   font-size: 16px;
   min-width: 0;
   overflow: hidden;
@@ -196,6 +197,79 @@ header span {
 header button {
   flex-shrink: 0;
   background: #12212beb;
+}
+.check b {
+  font-weight: inherit;
+}
+.timing {
+  color: inherit;
+  text-align: center;
+  background: #101c26;
+  border: 1px solid #ffffff26;
+  border-radius: 24px;
+  width: min(425px, calc(100% - 24px));
+  padding: clamp(16px, 4vh, 30px);
+}
+.timing::backdrop {
+  background: #03070bd6;
+}
+.timing h2 {
+  font:
+    650 24px Space,
+    sans-serif;
+  margin: 0;
+}
+.timing p {
+  color: #c0cfda;
+  margin: 8px 0;
+}
+.ring {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  margin: 20px auto 12px;
+  border: 2px solid #627d8a;
+  color: #acc1cd;
+}
+.ring svg {
+  width: 28px;
+  height: 28px;
+}
+.ring.pulse {
+  background: var(--mint);
+  border-color: var(--mint);
+  box-shadow:
+    0 0 0 9px #42f5cf30,
+    0 0 36px #42f5cf54;
+  color: #06221e;
+}
+.timing output {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.timingButtons {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.timingButtons button {
+  margin: 0;
+  padding: 12px 8px;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+.timingButtons small {
+  color: var(--mint);
+  font-size: 13px;
+}
+@media (max-width: 590px) {
+  .check b {
+    display: none;
+  }
 }
 footer {
   bottom: 0;
@@ -244,6 +318,13 @@ input {
 }
 .hidden {
   cursor: none;
+}
+.watching:has(:focus-visible) {
+  cursor: auto;
+}
+.watching:has(:focus-visible) :is(header, footer) {
+  opacity: 1;
+  pointer-events: auto;
 }
 .message {
   background: #0a131ee8;

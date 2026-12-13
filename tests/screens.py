@@ -54,6 +54,9 @@ if __name__=='__main__':
   w.get_by_text('Group & move',exact=True).click(timeout=3000);snap('rooms');w.keyboard.press('Escape')
   for label,name in [('System','system'),('Music','music'),('Podcasts','podcasts'),('Radio','radio'),('Settings','settings'),('Home','large')]:
    w.get_by_text(label,exact=True).first.click(timeout=3000)
+   if name=='settings':
+    version=json.loads((root/'package.json').read_text(encoding='utf8'))['version']
+    w.get_by_text(version+' preview',exact=False).first.wait_for(timeout=3000)
    snap(name,name in ['system','settings'])
   for width,height in [(1280,720),(1920,1080),(2560,1440),(1024,720),(1366,680),(820,620)]:
    w.set_viewport_size(dict(width=width,height=height));snap(str(width),False)
