@@ -1,7 +1,7 @@
 {
   "name": "soyes",
   "private": true,
-  "version": "0.2.1",
+  "version": "3.2.0",
   "scripts": {
     "build": "esbuild app=ui/main.jsx remote=ui/remote.jsx watch=ui/watch.jsx --bundle --minify --legal-comments=linked --loader:.woff2=file --external:/*.webp --asset-names=[name] --outdir=web && node -e \"require('fs').copyFileSync('docs/SoYes-Sync-Check.mp4','web/timing.mp4');require('fs').copyFileSync('node_modules/@breezystack/lamejs/dist/lamejs.iife.js','web/lamejs.iife.js')\""
   },

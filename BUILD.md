@@ -14,7 +14,7 @@ tools/verify-mac.sh
 
 The Mac build compiles the Objective-C launcher against the native Cocoa and WebKit SDKs for both architectures. It builds the matching Go binaries, creates two universal executables with lipo, signs the helper and bundle ad hoc and packages them with pkgbuild. It writes the ready-to-open bundle to `out/payload/SoYes.app` and the script-free component installer and digest to `downloads`.
 
-The optional verification script expands the package into a temporary directory, checks signatures, both architectures and the controller lifecycle, and checks the launcher against the Apple SDK. It requires a Mac. These local checks cannot substitute for Apple Developer ID signing and notarization, which are outside this preview build.
+The optional verification script expands the package into a temporary directory, checks signatures, both architectures and the controller lifecycle, and checks the launcher against the Apple SDK. It requires a Mac. These local checks cannot substitute for Apple Developer ID signing and notarization, which are outside this build.
 
 ## Linux cross-build
 

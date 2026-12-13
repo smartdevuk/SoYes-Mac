@@ -1,0 +1,45 @@
+.nav .updateMarker {
+  display: block;
+  flex: 0 0 8px;
+  height: 8px;
+  margin-left: auto;
+  background: var(--mint);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #42f5cf15;
+}
+.releaseHead,
+.releaseActions,
+.releaseBlock h2 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.releaseBlock h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.releaseBlock h2 svg,
+.releaseBlock strong {
+  color: var(--mint);
+}
+.releaseHead,
+.releaseActions {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.releaseActions {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.releaseBlock [role='status']:not(:empty) {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.releaseBlock strong {
+  margin-right: 6px;
+}
+.releaseBlock .setting input {
+  flex-shrink: 0;
+}

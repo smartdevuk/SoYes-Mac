@@ -6,7 +6,7 @@ Free and open source. [MIT licence](LICENSE) for SoYes code. No SoYes account or
 
 **One player for your NAS and your Sonos rooms.** Start a mix, pick up a podcast or move the music to the kitchen from the playback menu.
 
-**[Download SoYes 0.2.1 for Mac · Universal installer](https://github.com/smartdevuk/SoYes-Mac/releases/download/v0.2.1-preview.1/SoYes-0.2.1-mac-universal.pkg)** · [SHA-256](downloads/SHA256SUMS) · [Setup guide](GUIDE.md)
+**[Download SoYes 3.2.0 for Mac · Universal installer](https://github.com/smartdevuk/SoYes-Mac/releases/download/v3.2.0/SoYes-3.2.0-mac-universal.pkg)** · [SHA-256](downloads/SHA256SUMS) · [Setup guide](GUIDE.md)
 
 Built for Apple Silicon and Intel Macs running macOS 13 Ventura or later. The app is ad-hoc signed. The package is unsigned and has no Apple notarization. Gatekeeper may block it. Read [Apple’s guidance](https://support.apple.com/en-gb/102445) or [build it from source](BUILD.md) if you prefer.
 
@@ -22,7 +22,9 @@ Built for Apple Silicon and Intel Macs running macOS 13 Ventura or later. The ap
 
 [![A mounted Finder library folder and its matching Sonos path](docs/settings.png)](docs/settings.png)
 
-## A few things to try in 0.2
+**[Check for updates](GUIDE.md#check-for-updates)** in Settings. Optionally check once a day while SoYes is open. You choose when to install a release.
+
+## A few things to try in 3.2
 
 - **Fit a mix to the time you have.** Pick 20 minutes in Quick Play. SoYes chooses whole songs from your library, shows the total and lets you save the result. See estimated start times in a normal playing queue.
 - **Answer the door.** Press **V** to turn the playing group down for a moment. Press it again to restore just the rooms that still have the quieter levels.
@@ -77,7 +79,7 @@ Adjust bass, treble, balance, loudness, sleep timers, crossfade and alarms. Rena
 
 [![System view showing the selected speaker, sound controls, alarms and library tools](docs/system.png)](docs/system.png)
 
-### What to expect from this preview
+### Testing and compatibility
 
 Screenshots show fictional listening data. Tests include a 95,001-track index, simulated speaker commands, local audio and guest sessions. The Mac workflow checks the universal package, both architectures, ad-hoc signatures, controller lifecycle and the browser remote and video player in WebKit. The installer has no Apple notarisation. Gatekeeper and Finder sign-in still need a physical Mac check. Real Sonos playback, network shares and room timing still need listening checks.
 

@@ -56,7 +56,7 @@ if __name__=='__main__':
    w.get_by_text(label,exact=True).first.click(timeout=3000)
    if name=='settings':
     version=json.loads((root/'package.json').read_text(encoding='utf8'))['version']
-    w.get_by_text(version+' preview',exact=False).first.wait_for(timeout=3000)
+    w.get_by_role('heading',name='SoYes '+version,exact=True).wait_for(timeout=3000)
    snap(name,name in ['system','settings'])
   for width,height in [(1280,720),(1920,1080),(2560,1440),(1024,720),(1366,680),(820,620)]:
    w.set_viewport_size(dict(width=width,height=height));snap(str(width),False)

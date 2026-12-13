@@ -1,8 +1,8 @@
 # Listening with SoYes on Mac
 
-Download the [universal Mac installer](https://github.com/smartdevuk/SoYes-Mac/raw/refs/heads/main/downloads/SoYes-0.2.1-mac-universal.pkg) on macOS 13 or later. Both Intel and Apple Silicon are included. Close any existing copy before installing an update.
+Download the [universal Mac installer](https://github.com/smartdevuk/SoYes-Mac/raw/refs/heads/main/downloads/SoYes-3.2.0-mac-universal.pkg) on macOS 13 or later. Both Intel and Apple Silicon are included. Close any existing copy before installing an update.
 
-This preview has an ad-hoc app signature, an unsigned installer and no notarization. macOS may block it. Review [Apple’s instructions on opening software safely](https://support.apple.com/en-gb/102445) before deciding whether to proceed. You can also [build locally](BUILD.md). The package places SoYes.app in Applications without adding startup items or running install scripts.
+This release has an ad-hoc app signature, an unsigned installer and no notarization. macOS may block it. Review [Apple’s instructions on opening software safely](https://support.apple.com/en-gb/102445) before deciding whether to proceed. You can also [build locally](BUILD.md). The package places SoYes.app in Applications without adding startup items or running install scripts.
 
 ## Connect speakers
 
@@ -45,6 +45,12 @@ Choose **Start sharing** and give each person the correct code. SoYes creates a 
 The room name, current song and selected list are visible to people with a link. The remote can also see upcoming songs from the active queue. The local HTTP connection is unencrypted. Links are secret and disappear from the browser address bar after opening. Refreshing the page requires another scan. Voting uses the device address in memory. People sharing one address share a vote allowance.
 
 The **Sharing** indicator in the top bar takes you back to this session. **End sharing** disables both codes. Closing the desktop app or reaching four hours ends access too. The Sonos queue stays in place. Changes to group membership suspend remote commands. End the link before regrouping or changing networks.
+
+## Check for updates
+
+Open **Settings → Check for updates**. SoYes asks GitHub for the latest public release of this desktop app. You can enable **Check daily while SoYes is open**. This is off by default. A small mint dot beside Settings means a newer release is available. Choose **View** to read the notes and download from GitHub.
+
+You decide when to install. Close SoYes before updating. Checking for a version does not download an installer or send your library, listening history, speaker details or credentials. GitHub receives a normal HTTPS request, including your IP address. An offline check keeps the last known result.
 
 ## Video sync
 

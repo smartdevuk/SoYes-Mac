@@ -1,3 +1,4 @@
+import { useUpdates } from './Updates'
 import { VideoHub, openVideo } from './Video'
 import VideoPage from './VideoPage'
 import { Speakers, useListening, ListeningStatus } from './Listening'
@@ -591,7 +592,9 @@ function App({ loaded }) {
     return () => window.removeEventListener('keydown', hotkeys)
   })
   const listening = useListening({ prefs, ask, notify, choose, reload, poll, group, room, pending })
+  const updates = useUpdates(prefs, patch)
   const data = {
+    updates,
     listening,
     go,
     back,
@@ -644,6 +647,9 @@ function App({ loaded }) {
     <button key={name} className={page === name ? 'selected' : ''} onClick={() => go(name)} title={name}>
       <I />
       <span>{name}</span>
+      {name === 'Settings' && updates.available && (
+        <i className="updateMarker" role="img" aria-label="Update available" title="Update available" />
+      )}
     </button>
   )
   const collectionName = route.item?.title
