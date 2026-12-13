@@ -1,12 +1,14 @@
 # SoYes for Mac
 
-[SoYes website](https://soyes.app/) · [Screenshots](https://soyes.app/#screenshots) · [All downloads](https://soyes.app/#downloads)
+[SoYes website](https://soyes.app/) · [Screenshots](https://soyes.app/#screenshots) · [All releases](https://github.com/smartdevuk/SoYes-Mac/releases)
+
+Free and open source. [MIT licence](LICENSE) for SoYes code. No SoYes account or subscription is required.
 
 **One player for your NAS and your Sonos rooms.** Start a mix, pick up a podcast or move the music to the kitchen from the playback menu.
 
-**[Download SoYes 0.1.0 for Mac · Universal installer](https://github.com/smartdevuk/SoYes-Mac/raw/refs/heads/main/downloads/SoYes-0.1.0-mac-universal.pkg)** · [SHA-256](downloads/SHA256SUMS) · [Setup guide](GUIDE.md)
+**[Download SoYes 0.2.0 for Mac · Universal installer](https://github.com/smartdevuk/SoYes-Mac/releases/download/v0.2.0-preview.1/SoYes-0.2.0-mac-universal.pkg)** · [SHA-256](downloads/SHA256SUMS) · [Setup guide](GUIDE.md)
 
-Built for Apple Silicon and Intel Macs running macOS 13 Ventura or later. This is a cross-built preview. The app is ad-hoc signed. The package is unsigned and has no Apple notarization. Gatekeeper may block it. Read [Apple’s guidance](https://support.apple.com/en-gb/102445) or [build it from source](BUILD.md) if you prefer.
+Built for Apple Silicon and Intel Macs running macOS 13 Ventura or later. The app is ad-hoc signed. The package is unsigned and has no Apple notarization. Gatekeeper may block it. Read [Apple’s guidance](https://support.apple.com/en-gb/102445) or [build it from source](BUILD.md) if you prefer.
 
 [![SoYes with Quick Play, room volumes, the queue and recently played media](docs/home.png)](docs/home.png)
 
@@ -19,6 +21,34 @@ Built for Apple Silicon and Intel Macs running macOS 13 Ventura or later. This i
 5. Check the output and volume before starting a **Quick Play** mix. Right-click a mix to preview the selection or save a playlist.
 
 [![A mounted Finder library folder and its matching Sonos path](docs/settings.png)](docs/settings.png)
+
+## A few things to try in 0.2
+
+- **Fit a mix to the time you have.** Pick 20 minutes in Quick Play. SoYes chooses whole songs from your library, shows the total and lets you save the result. See estimated start times in a normal playing queue.
+- **Answer the door.** Press **V** to turn the playing group down for a moment. Press it again to restore just the rooms that still have the quieter levels.
+- **Set up breakfast once.** Save your rooms, volumes, optional music, EQ and sleep timer in a scene. Review the changes before moving rooms or raising levels.
+- **See what’s playing around the house.** Open **Speakers** for separate playback controls, or confirm **Pause all**.
+- **Watch a local video with sound on Sonos.** [Measure the delay by ear](GUIDE.md#video-sync) and hold back the picture. It works with supported files in SoYes. Other video apps keep their own timing.
+
+[![SoYes planning a mix with whole tracks to fit 15 minutes](docs/timed.png)](docs/timed.png)
+
+## Check lip sync in 20 seconds
+
+[Download the timing clip](https://github.com/smartdevuk/SoYes/releases/download/v0.2.0-preview.1/SoYes-Sync-Check.mp4) (1.5 MB, MP4). Open it in **Speakers → Rooms → Sync a local video**. Check the volume first. This replaces the current source. Use **Measure** to estimate how long sound takes to arrive, then play the clip.
+
+The chime should sound as the dot crosses the centre. If the dot gets there first, delay the picture a little more. If you hear the chime first, bring it forward. SoYes remembers the setting for the main room. [How it works and what can affect it](GUIDE.md#video-sync)
+
+[![SoYes playing the timing reference with a room-specific picture delay](docs/film.png)](docs/film.png)
+
+## Listen together
+
+Use **Speakers → Listen together** on a trusted home network. Share a mix or playlist. Friends scan a code and vote from a browser. Only you can put a pick in the Sonos queue. No guest account, app download or hosted room is needed.
+
+Want a kitchen remote? Give a trusted person the separate **Tablet remote** code. Use an iPad, an Android tablet or a phone to see the queue, change tracks and request volume up to your chosen group limit. Leave the computer awake. **Sharing** takes you back to the controls from any page.
+
+[![The responsive tablet remote with now playing, volume, queue and voting](docs/tablet.png)](docs/tablet.png)
+
+Anyone with a link on the network has its permissions. Local HTTP is unencrypted. End sharing to revoke both codes. They also expire after four hours. [How sharing works](GUIDE.md#listen-together) · [Guest view](docs/guest.png) · [Host view](docs/together.png) · [Room scene](docs/scene.png)
 
 ### A library beyond the speaker index
 
@@ -45,11 +75,11 @@ Adjust bass, treble, balance, loudness, sleep timers, crossfade and alarms. Rena
 
 ### What to expect from this preview
 
-Screenshots show the player with fictional listening data and rooms. The Linux-hosted tests cover a synthetic 95,001-track catalogue, simulated Sonos commands, both Mach-O architectures, installer extraction and audio playback with generated WAV files in Chromium. The Mac window, Finder sign-in, Gatekeeper and a physical Sonos system still need verification on a Mac.
+Screenshots show fictional listening data. Tests include a 95,001-track index, simulated speaker commands, local audio and guest sessions. The Mac workflow checks the universal package, both architectures, ad-hoc signatures, controller lifecycle and the browser remote and video player in WebKit. The installer has no Apple notarisation. Gatekeeper and Finder sign-in still need a physical Mac check. Real Sonos playback, network shares and room timing still need listening checks.
 
 SoYes controls an existing household. Keep the official Sonos app for adding products, stereo or home cinema setup, firmware, Wi-Fi, Trueplay measurement, service accounts, music share credentials and ownership changes. Service catalogues, DRM, model restrictions and speaker queue or codec limits still apply. Listening history and playlists stay on the device.
 
-**Shortcuts** · ⌘K searches · G opens rooms · Q opens the queue · Space plays or pauses · ? shows the full list.
+**Shortcuts** · ⌘K searches · G opens rooms · V lowers or restores the group · Q opens the queue · Space plays or pauses · ? shows the full list.
 
 [Build, test and package](BUILD.md) · [Third-party notices](NOTICES.txt) · [Windows](https://github.com/smartdevuk/SoYes) · [Linux and Chromebook](https://github.com/smartdevuk/SoYes-Linux)
 

@@ -50,3 +50,16 @@ python3 tests/browser.py
 Use a Python environment for Playwright. Set `CHROME_BIN` if you have a different Chromium executable. The smoke test creates a disposable music and book collection and plays generated WAV files. The screenshot harness uses hypothetical rooms and media, regenerates the screenshots and exercises grouping, queue and player controls. The Go suite covers mapped shares, mount loss, a large index, simulated Sonos responses, media delivery and feeds.
 
 For development, `out/soyes-dev -serve -data /path/to/test-profile` prints a private loopback URL. Keep it private. Native file panels, Finder sign-in and menu items require the app window. Optional analysis for additional waveform formats uses `SOYES_FFMPEG` set to an absolute path to a trusted local FFmpeg executable.
+
+## Rooms, sharing and video checks
+
+Build the UI and `out/soyes-dev` first. The guest tests open an isolated loopback listener and use simulated playback. They exercise two separate links, voting, transport, the volume ceiling, disconnection and layouts from phone to tablet. Point `SOYES_BROWSER_TEST` at a Python executable with Playwright installed. Install Chromium or set `CHROME_BIN`. For WebKit, install the Playwright WebKit browser and set `SOYES_WEBKIT=1`.
+
+```sh
+node --test tests/*.mjs
+SOYES_BROWSER_TEST="$(command -v python3)" go test -count=1 -v ./internal/party
+ffmpeg -v error -f lavfi -i testsrc2=size=480x270:rate=25 -f lavfi -i sine=frequency=480:sample_rate=48000 -t 12 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -g 25 -c:a aac -ac 2 out/sample.mp4
+SOYES_VIDEO="$PWD/out/sample.mp4" python3 tests/browser.py film.py
+```
+
+The video test uses generated sound and a simulated receiver. It checks the encoded notes, silence and soundtrack, calibration, pause, seek and cleanup. FFmpeg is used in this test, and the application uses its own [replaceable encoder](third_party/README.md). Physical speaker latency depends on the household.
