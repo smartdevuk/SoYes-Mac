@@ -27,7 +27,7 @@ If nothing appears, check that both devices are on the same home network. Guest 
 
 **Speakers → Rooms** shows a card for each group when there is more than one. Select a card to control that group or use its play button. **Pause all** asks before sending commands. A live station may stop.
 
-**Quiet for a moment** lowers audible rooms in the selected group to about one third of their levels. Use **Restore volume** in the same group to bring them back. Speakers that moved, were muted or no longer have the lowered level are skipped. The app keeps this temporary memory only while it is running.
+**Quiet for a moment** lowers audible rooms in the selected group to about one third of their levels. Use **Restore volume** in the same group to bring them back. Press **V** outside a text field to lower or restore the selected Sonos group from any page. Speakers that moved, were muted or no longer have the lowered level are skipped. The app keeps this temporary memory only while it is running.
 
 **Speakers → Scenes → Save this group** saves the current members, individual levels and optional EQ, music and sleep timer. For example, make a breakfast scene for the kitchen and living room with a saved playlist. Pick **Keep current source** to leave playback in the main room unchanged. Saved scenes also appear on Home.
 
@@ -44,13 +44,13 @@ Choose **Start sharing** and give each person the correct code. SoYes creates a 
 
 The room name, current song and selected list are visible to people with a link. The remote can also see upcoming songs from the active queue. The local HTTP connection is unencrypted. Links are secret and disappear from the browser address bar after opening. Refreshing the page requires another scan. Voting uses the device address in memory. People sharing one address share a vote allowance.
 
-**End sharing** disables both codes. Closing the desktop app or reaching four hours ends access too. The Sonos queue stays in place. Changes to group membership suspend remote commands. End the link before regrouping or changing networks.
+The **Sharing** indicator in the top bar takes you back to this session. **End sharing** disables both codes. Closing the desktop app or reaching four hours ends access too. The Sonos queue stays in place. Changes to group membership suspend remote commands. End the link before regrouping or changing networks.
 
 ## Video sync
 
 1. Choose the speakers and check their volume. Open **Speakers → Rooms → Sync a local video** and choose a file this computer can play. Try a local MP4 with H.264 video and stereo AAC sound. Codec and Web Audio support depend on the desktop webview. Protected video and other apps’ playback are outside this feature.
 2. **Connect soundtrack** replaces the group’s current source with a temporary MP3 stream. Only the chosen file’s audio goes to the speaker. The picture stays on this computer. Keep the window open. No microphone, screen recording or external encoder is required.
-3. When the player connects, choose **Measure**. Tap **I hear it** at the first sound of each of three double notes. The middle tap time, less a rough 180 ms reaction allowance, gives a starting estimate. Inconsistent taps prompt a retry.
+3. When the player connects, choose **Measure**. Tap **I hear it** at the first sound of each of three double notes. The middle tap time, less a rough 180 ms reaction allowance, gives a starting estimate. Inconsistent taps prompt a retry. Choose **Check timing** to compare the first note with a pulse on the screen. If the button lights up first, choose **Later**. If you hear the note first, choose **Earlier**. Repeat until they line up.
 4. Apply the result and press **Play**. If the picture arrives first, raise the picture delay. If sound arrives first, lower it. The slider adjusts in 10 ms steps between 0 and 8 seconds. Arrow buttons nudge it by 50 ms. This computer remembers the setting for the main room.
 
 Sonos buffers live audio. Video sync delays the picture to follow it. A pause or seek can take the same time to reach the screen. Recheck after regrouping or a network change. Closing the player ends the local relay and checks the current source before asking Sonos to stop. The previous source does not automatically resume.

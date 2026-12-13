@@ -1,4 +1,4 @@
-import { Speakers, useListening } from './Listening'
+import { Speakers, useListening, ListeningStatus } from './Listening'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -564,6 +564,7 @@ function App({ loaded }) {
     if (e.code === 'MediaTrackNext') cmd('next')
     if (e.code === 'MediaTrackPrevious') cmd('previous')
     if (e.code === 'MediaStop') cmd('stop')
+    if (k === 'v' && !e.repeat && !e.altKey && room && !usingPC) listening.hush()
     if (k === 'g') show({ type: 'group' })
     if (k === 'q') go('Queue')
     if (k === 'm') cmd('mute', { group: group.length > 1, value: !now.mute })
@@ -717,10 +718,14 @@ function App({ loaded }) {
             )}
           </label>
           <span className="space" />
-          <button className="net" onClick={() => go('Speakers')} title={err || 'Speaker connection'}>
-            <i className={rooms.length && !err ? 'online' : ''} />
-            {err ? 'Offline' : rooms.length ? 'Sonos connected' : finding ? 'Searching…' : 'No rooms'}
-          </button>
+          {listening.sharing > 0 || (listening.previous && page !== 'Speakers') ? (
+            <ListeningStatus />
+          ) : (
+            <button className="net" onClick={() => go('Speakers')} title={err || 'Speaker connection'}>
+              <i className={rooms.length && !err ? 'online' : ''} />
+              {err ? 'Offline' : rooms.length ? 'Sonos connected' : finding ? 'Searching…' : 'No rooms'}
+            </button>
+          )}
           <Icon title="Keyboard shortcuts" onClick={() => show({ type: 'help' })}>
             <Keyboard />
           </Icon>
@@ -886,6 +891,7 @@ function Modal({ m }) {
             ['← / →', 'Skip 15 seconds'],
             ['Shift ← / →', 'Previous or next track'],
             ['G', 'Group and move'],
+            ['V', 'Quiet or restore this group'],
             ['M', 'Mute output'],
             ['Q', 'Open full queue'],
             ['Alt ←', 'Go back'],

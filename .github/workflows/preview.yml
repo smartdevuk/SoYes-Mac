@@ -40,6 +40,15 @@ jobs:
           out/browsers/bin/python -m pip install playwright==1.66.0
           out/browsers/bin/python -m playwright install webkit
           SOYES_WEBKIT=1 SOYES_BROWSER_TEST="$PWD/out/browsers/bin/python" go test -count=1 -v ./internal/party
+      - name: Check the local video soundtrack and picture in WebKit
+        run: |
+          out/browsers/bin/python -m pip install --only-binary=:all: imageio-ffmpeg==0.6.0
+          ln -s "$(out/browsers/bin/python -c 'import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())')" "$PWD/out/ffmpeg"
+          export PATH="$PWD/out:$PATH"
+          export SOYES_VIDEO="$PWD/out/sample.mp4"
+          ffmpeg -v error -f lavfi -i testsrc2=size=480x270:rate=25 -f lavfi -i sine=frequency=480:sample_rate=48000 -t 12 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -g 25 -c:a aac -ac 2 "$SOYES_VIDEO"
+          go build -buildvcs=false -o out/soyes-dev .
+          SOYES_WEBKIT=1 out/browsers/bin/python tests/browser.py film.py
       - name: Save checked packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

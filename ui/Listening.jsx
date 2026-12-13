@@ -26,6 +26,24 @@ export function useListening({ prefs, ask, notify, choose, reload, poll, group, 
   const [working, work] = useState(false),
     busy = useRef(false)
   const [quiet, save] = useState({})
+  const [sharing, setSharing] = useState(0)
+  useEffect(() => {
+    // The listener lives in the controller and may survive a web view reload.
+    let alive = true
+    call('party.status')
+      .then((s) => {
+        if (alive && s?.expires) setSharing(s.expires)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
+  useEffect(() => {
+    if (!sharing) return
+    const timer = setTimeout(() => setSharing(0), Math.max(0, sharing - Date.now()))
+    return () => clearTimeout(timer)
+  }, [sharing])
   const leader = room?.coordinator
   const previous = quiet[leader]
   async function perform(action) {
@@ -47,17 +65,19 @@ export function useListening({ prefs, ask, notify, choose, reload, poll, group, 
     perform(async () => {
       const rooms = (await call('rooms')).filter((r) => r.coordinator === leader)
       if (!rooms.length || !rooms.some((r) => r.id === room.id)) throw Error('Your group has changed.')
-      const moves = hushPlan(rooms, previous)
+      let moves = hushPlan(rooms, previous)
       const saved = []
-      if (
-        previous &&
-        moves.some((m) => m.from > 40) &&
-        !(await ask(
-          'Restore louder rooms?',
-          moves.map((m) => rooms.find((r) => r.id === m.id).name + ' ' + m.from + '%').join(' · '),
-        ))
-      )
-        return
+      if (previous && moves.some((m) => m.from > 40)) {
+        if (
+          !(await ask(
+            'Restore louder rooms?',
+            moves.map((m) => rooms.find((r) => r.id === m.id).name + ' ' + m.from + '%').join(' · '),
+          ))
+        )
+          return
+        // Someone may have touched a speaker while confirmation was open.
+        moves = hushPlan(await call('rooms'), moves)
+      }
       try {
         for (const m of moves) {
           await call('volume', { id: m.id, value: previous ? m.from : m.to })
@@ -75,7 +95,7 @@ export function useListening({ prefs, ask, notify, choose, reload, poll, group, 
             ? 'Restored unchanged rooms only.'
             : 'Original volumes restored.'
           : moves.length
-            ? 'Turned down for conversation. Restore when you’re ready.'
+            ? 'Turned down for conversation. Press V to restore.'
             : 'No audible rooms to turn down.',
       )
     })
@@ -97,7 +117,36 @@ export function useListening({ prefs, ask, notify, choose, reload, poll, group, 
       }
       if (await recall(scene, call, ask, items, prefs.direct, choose)) notify(scene.title + ' applied.')
     })
-  return { working, hush, previous, run }
+  return { working, hush, previous, run, sharing, setSharing }
+}
+
+export function ListeningStatus() {
+  const { listening, go, page } = useApp()
+  return (
+    <div className="line listeningStatus">
+      {listening.sharing > 0 && (
+        <button
+          className="see"
+          title="Manage sharing"
+          onClick={() => go('Speakers', { section: 'Listen together' })}
+        >
+          <Users />
+          Sharing
+        </button>
+      )}
+      {listening.previous && page !== 'Speakers' && (
+        <button
+          className="see"
+          title="Restore unchanged volumes (V)"
+          onClick={listening.hush}
+          disabled={listening.working}
+        >
+          <RotateCcw />
+          Restore
+        </button>
+      )}
+    </div>
+  )
 }
 
 export function QuietButton() {
@@ -110,7 +159,11 @@ export function QuietButton() {
     <button
       disabled={working}
       className="see"
-      title={previous ? 'Restore unchanged volumes' : 'Lower this group to one third for a conversation'}
+      title={
+        previous
+          ? 'Restore unchanged volumes (V)'
+          : 'Lower this group to one third for a conversation (V)'
+      }
       onClick={hush}
     >
       {previous ? (

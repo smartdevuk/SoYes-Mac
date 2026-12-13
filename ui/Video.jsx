@@ -9,7 +9,8 @@ import './Video.css'
 function Delay({ movie, accept, done }) {
   const [phase, set] = useState('idle'),
     [count, total] = useState(0),
-    [value, result] = useState()
+    [value, result] = useState(),
+    [check, pulse] = useState('')
   const samples = useRef([]),
     start = useRef(0),
     timer = useRef()
@@ -29,6 +30,15 @@ function Delay({ movie, accept, done }) {
     movie.node.port.postMessage('cue')
     set('listen')
     timer.current = setTimeout(() => set('retry'), 9000)
+  }
+  function compare() {
+    if (check || !movie.ready || movie.closed) return
+    pulse('waiting')
+    movie.node.port.postMessage('cue')
+    timer.current = setTimeout(() => {
+      pulse('beat')
+      timer.current = setTimeout(() => pulse(''), 550)
+    }, value)
   }
   function tap() {
     if (phase === 'idle' || phase === 'retry') {
@@ -67,7 +77,7 @@ function Delay({ movie, accept, done }) {
   }
   return (
     <div className="cue">
-      <AudioLines />
+      <AudioLines aria-hidden="true" />
       <h2>
         {phase === 'result'
           ? 'About ' + value + ' ms'
@@ -79,12 +89,40 @@ function Delay({ movie, accept, done }) {
       </h2>
       <p>
         {phase === 'result'
-          ? 'This estimate allows for reaction time. Fine-tune the picture if the speaker buffer changes.'
+          ? 'Check the timing by ear. The button should light up with the first note. Saw it first? Move the picture later.'
           : phase === 'retry'
             ? 'Check the speaker volume and wait for the first note each time.'
             : 'Check the volume. Listen for a soft double note from Sonos. Tap at the first note, three times. No microphone is used.'}
       </p>
-      <button autoFocus className="btn primary" disabled={phase === 'between'} onClick={tap}>
+      {phase === 'result' && (
+        <>
+          <button
+            className={'btn pulseCheck ' + check}
+            onClick={compare}
+            disabled={!!check}
+            aria-live="polite"
+          >
+            {check === 'beat' ? 'Now' : check === 'waiting' ? 'Listen…' : 'Check timing'}
+          </button>
+          <div className="line cueAdjust" aria-label="Picture timing">
+            <button
+              className="btn"
+              disabled={!!check || value === 0}
+              onClick={() => result(clampDelay(value - 50))}
+            >
+              <ArrowLeft /> Earlier
+            </button>
+            <button
+              className="btn"
+              disabled={!!check || value === 8000}
+              onClick={() => result(clampDelay(value + 50))}
+            >
+              Later <ArrowRight />
+            </button>
+          </div>
+        </>
+      )}
+      <button autoFocus className="btn primary" disabled={phase === 'between' || !!check} onClick={tap}>
         {
           {
             idle: 'Play first cue',

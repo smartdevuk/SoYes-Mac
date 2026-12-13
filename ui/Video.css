@@ -149,6 +149,26 @@
   min-height: 56px;
   font-size: 16px;
 }
+.cue .cueAdjust {
+  width: 100%;
+  gap: 12px;
+}
+.cue .cueAdjust .btn {
+  min-height: 42px;
+  flex: 1;
+}
+.cue .btn.pulseCheck {
+  color: var(--mint);
+  border: 1px solid var(--mint);
+  background: #0c1f21;
+  opacity: 1;
+  transition: none;
+}
+.cue .btn.pulseCheck.beat {
+  background: var(--mint);
+  color: #071514;
+  box-shadow: 0 0 28px #39f6cf40;
+}
 @media (max-width: 760px) {
   .movieControls > .line {
     gap: 6px;

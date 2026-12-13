@@ -65,6 +65,15 @@ with sync_playwright() as p:
             button("I hear it").click()
         choose=w.get_by_role("dialog").get_by_role("button",name="Use ",exact=False)
         expect(choose).to_contain_text("ms")
+        initial=int(choose.inner_text().split()[1])
+        button("Check timing").click()
+        expect(button("Listen…")).to_be_disabled()
+        expect(button("Now")).to_be_visible()
+        expect(button("Check timing")).to_be_enabled()
+        button("Later").click()
+        expect(choose).to_contain_text(str(initial+50))
+        button("Earlier").click()
+        expect(choose).to_contain_text(str(initial))
         choose.click()
         slider=w.get_by_label("Picture delay in milliseconds")
         value=int(slider.input_value())
@@ -120,5 +129,5 @@ for start in range(0,len(s)-400,400):
     freq=sum(1 for i in range(1,len(block)) if block[i-1]<=0<block[i])*20
     for hz in [480,740,990]:
         if abs(hz-freq)<=35:notes[hz]+=1
-assert notes[480]>=50 and notes[740]>=2 and notes[990]>=2 and notes[0]>=40,notes
-print("PASS decoded stereo soundtrack, silent frames and three calibration cues",notes)
+assert notes[480]>=50 and notes[740]>=4 and notes[990]>=4 and notes[0]>=40,notes
+print("PASS decoded stereo soundtrack, silence, three taps and ear check",notes)

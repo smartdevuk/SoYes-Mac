@@ -37,7 +37,7 @@ func song(i model.Item) party.Song {
 func (a *app) party(action string, b json.RawMessage) (any, error) {
 	var q struct {
 		ID, Session, Title   string
-		Tracks               []string
+		Tracks, Members      []string
 		Tablet, Next, Direct bool
 		MaxVolume, Number    int
 	}
@@ -95,6 +95,9 @@ func (a *app) party(action string, b json.RawMessage) (any, error) {
 	g, err := a.speakers.Share(q.ID)
 	if err != nil {
 		return nil, err
+	}
+	if !g.Matches(q.Members) {
+		return nil, errors.New("The group changed. Check the rooms before sharing.")
 	}
 	assets, _ := fs.Sub(web, "web")
 	s.link, err = party.Start(g.IP(), party.Options{

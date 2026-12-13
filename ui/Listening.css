@@ -320,3 +320,23 @@
     font-size: 12px;
   }
 }
+
+.listeningStatus {
+  color: var(--mint);
+  gap: 14px;
+  flex-shrink: 0;
+}
+.listeningStatus .see {
+  white-space: nowrap;
+  gap: 5px;
+  color: var(--mint);
+  font-weight: 600;
+}
+@media (max-width: 920px) {
+  .listeningStatus {
+    gap: 6px;
+  }
+  .listeningStatus .see {
+    font-size: 12px;
+  }
+}

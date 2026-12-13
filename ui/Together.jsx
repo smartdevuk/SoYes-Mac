@@ -17,7 +17,7 @@ import {
 import { call, useApp, useQuery, safe, number } from './shared'
 
 export default function Together() {
-  const { room, group, go, prefs, catalog, notify, ask, poll } = useApp()
+  const { room, group, go, prefs, catalog, notify, ask, poll, listening } = useApp()
   const [session, set] = useState(),
     [pick, source] = useState(''),
     [tablet, enable] = useState(false),
@@ -36,7 +36,10 @@ export default function Together() {
       const n = ++request.current
       try {
         const s = await call('party.status')
-        if (!stopped && n === request.current) set(s?.id ? s : null)
+        if (!stopped && n === request.current) {
+          set(s?.id ? s : null)
+          listening.setSharing(s?.expires || 0)
+        }
       } catch (e) {
         if (!stopped) warn(e.message)
       }
@@ -55,6 +58,7 @@ export default function Together() {
       try {
         const result = await fn()
         ++request.current
+        listening.setSharing(result?.expires || 0)
         set(result?.id ? result : null)
       } catch (e) {
         warn(e.message)
@@ -78,6 +82,7 @@ export default function Together() {
       show(tracks.length ? 'guest' : 'tablet')
       return call('party.start', {
         id: room.id,
+        members: group.map((r) => r.id),
         tracks,
         title: selection?.title || '',
         tablet,

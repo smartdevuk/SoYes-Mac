@@ -1,5 +1,5 @@
 """Exercise the desktop's new controls offline with fictional rooms and links."""
-import sys
+import sys, time
 from playwright.sync_api import expect
 from screens import launch, sync_playwright, rooms, api, tracklist, root, song
 
@@ -25,9 +25,10 @@ def handle(route):
         return route.fulfill(json=[t for t in tracklist if t["id"] in q["ids"]])
     if op.startswith("party."):
         if op=="party.start":
+            assert set(q["members"])=={"r0","r1"}
             assert len(q["tracks"])==8 and q["tablet"] and q["maxVolume"]==30
             session=dict(id="demo",now=dict(song,available=True),title="Night Shift",
-                         room="Living Room + Kitchen",expires=1797206400000,
+                         room="Living Room + Kitchen",expires=int(time.time()*1000)+14400000,
                          guest="https://soyes.app/#listen-together",tablet="https://soyes.app/#tablet",
                          maxVolume=30,tracks=[dict(t,number=i+1,votes=max(0,7-i)) for i,t in enumerate(tracklist)])
         if op=="party.queue":
@@ -73,6 +74,12 @@ with sync_playwright() as p:
         button("Home").click()
         button("Full queue").click()
         expect(page.locator("main .eta")).to_have_count(8)
+        page.keyboard.press("v")
+        expect(button("Restore")).to_be_enabled()
+        assert levels()==[10,8,18,12]
+        button("Restore").click()
+        expect(button("Restore")).to_have_count(0)
+        assert levels()==[32,24,18,12]
         button("Speakers").click()
         expect(page.locator(".groupCard")).to_have_count(3)
         snap("house")
@@ -113,6 +120,10 @@ with sync_playwright() as p:
         fit()
         button("Start sharing").click()
         expect(page.get_by_text("Scan to vote",exact=True)).to_be_visible()
+        button("Home").click()
+        expect(button("Sharing")).to_be_visible()
+        button("Sharing").click()
+        expect(page.get_by_text("Scan to vote",exact=True)).to_be_visible()
         snap("together")
         fit()
         button("Remote").click()
@@ -122,6 +133,7 @@ with sync_playwright() as p:
         button("End sharing").click()
         page.get_by_role("dialog").get_by_role("button",name="End sharing",exact=True).click()
         expect(button("Start sharing")).to_be_visible()
+        expect(button("Sharing")).to_have_count(0)
         assert not failures, failures
         print("PASS queue times, whole house, selective restore, scenes, sharing and host approval")
     except Exception:
