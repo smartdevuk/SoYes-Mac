@@ -225,11 +225,11 @@ function Player({ file, room, group, done }) {
   function tools() {
     clearTimeout(timer.current)
     hide(false)
-    if (status.playing && !measure) timer.current = setTimeout(() => hide(true), 3500)
+    if (status.playing && status.moving && !measure) timer.current = setTimeout(() => hide(true), 3500)
   }
   useEffect(() => {
     tools()
-  }, [status.playing, measure])
+  }, [status.playing, status.moving, measure])
   const summary = !status.connected
     ? 'Connecting to Sonos…'
     : !status.ready
@@ -239,7 +239,7 @@ function Player({ file, room, group, done }) {
         : !status.playing && status.moving
           ? 'Pausing after buffered audio…'
           : group.map((r) => r.name).join(' + ')
-  const showClean = clean && status.playing && !measure && !error
+  const showClean = clean && status.playing && status.moving && !measure && !error
   return (
     <dialog
       className={'videoSync' + (showClean ? ' clean' : '')}

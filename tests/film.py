@@ -87,6 +87,9 @@ with sync_playwright() as p:
         assert position()<.12
         wait_for_position(lambda p:p>1.5)
         assert w.locator(".videoSync video").evaluate("v=>v.muted")
+        # User movement reveals the controls if the buffered start took a while.
+        w.mouse.move(750,530)
+        expect(w.locator(".movieControls")).to_have_css("pointer-events","auto")
         button("Pause").click()
         when=position()
         w.wait_for_timeout(value+550)
@@ -103,6 +106,7 @@ with sync_playwright() as p:
         for width,height in ((1024,720),(1180,820),(1440,900)):
             w.set_viewport_size(dict(width=width,height=height))
             assert w.locator(".videoSync").evaluate("e=>e.scrollWidth<=innerWidth+1")
+        w.mouse.move(790,540)
         button("Close video").click()
         w.wait_for_timeout(650)
         assert events[-1]=="film.close" and events.count("film.open")==1 and events.count("film.close")==1
