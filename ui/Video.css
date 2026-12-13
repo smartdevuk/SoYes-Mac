@@ -459,3 +459,38 @@
     display: none;
   }
 }
+
+.onlineQuality {
+  color: var(--mint);
+  font: 500 12px var(--mono);
+  flex-shrink: 0;
+}
+.videoSync .cue h2,
+.videoSync .cue p,
+.videoSync .cue .btn.primary {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.movieArtwork {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.38;
+  pointer-events: none;
+}
+.videoSync .cue .ytChannel {
+  font-size: 14px;
+  color: var(--mint);
+  overflow-wrap: anywhere;
+}
+.videoSync .cue .ytTitle {
+  font: 700 22px/1.2 var(--head);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex-shrink: 0;
+}

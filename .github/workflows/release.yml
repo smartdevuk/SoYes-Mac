@@ -2,7 +2,7 @@ name: Desktop release checks
 on:
   workflow_dispatch:
   push:
-    branches: [build/release-3.2]
+    branches: [build/release-3.4]
 
 permissions:
   contents: read
@@ -48,7 +48,7 @@ jobs:
           export SOYES_VIDEO="$PWD/out/sample.mp4"
           ffmpeg -v error -f lavfi -i testsrc2=size=480x270:rate=25 -f lavfi -i sine=frequency=480:sample_rate=48000 -t 12 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -g 25 -c:a aac -ac 2 "$SOYES_VIDEO"
           go build -buildvcs=false -o out/soyes-dev .
-          SOYES_WEBKIT=1 out/browsers/bin/python tests/browser.py film.py
+          SOYES_WEBKIT=1 out/browsers/bin/python tests/browser.py film.py online_browser.py
       - name: Save checked packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -58,5 +58,5 @@ jobs:
           retention-days: 7
           path: |
             downloads/SHA256SUMS
-            downloads/SoYes-3.2.0-mac-universal.pkg
+            downloads/SoYes-3.4.0-mac-universal.pkg
             NOTICES.txt

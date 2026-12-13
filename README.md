@@ -6,7 +6,7 @@ Free and open source. [MIT licence](LICENSE) for SoYes code. No SoYes account or
 
 **One player for your NAS and your Sonos rooms.** Start a mix, pick up a podcast or move the music to the kitchen from the playback menu.
 
-**[Download SoYes 3.2.0 for Mac · Universal installer](https://github.com/smartdevuk/SoYes-Mac/releases/download/v3.2.0/SoYes-3.2.0-mac-universal.pkg)** · [SHA-256](downloads/SHA256SUMS) · [Setup guide](GUIDE.md)
+**[Download SoYes 3.4.0 for Mac · Universal installer](https://github.com/smartdevuk/SoYes-Mac/releases/download/v3.4.0/SoYes-3.4.0-mac-universal.pkg)** · [SHA-256](downloads/SHA256SUMS) · [Setup guide](GUIDE.md)
 
 Built for Apple Silicon and Intel Macs running macOS 13 Ventura or later. The app is ad-hoc signed. The package is unsigned and has no Apple notarization. Gatekeeper may block it. Read [Apple’s guidance](https://support.apple.com/en-gb/102445) or [build it from source](BUILD.md) if you prefer.
 
@@ -30,13 +30,13 @@ Built for Apple Silicon and Intel Macs running macOS 13 Ventura or later. The ap
 - **Answer the door.** Press **V** to turn the playing group down for a moment. Press it again to restore just the rooms that still have the quieter levels.
 - **Set up breakfast once.** Save your rooms, volumes, optional music, EQ and sleep timer in a scene. Review the changes before moving rooms or raising levels.
 - **See what’s playing around the house.** Open **Speakers** for separate playback controls, or confirm **Pause all**.
-- **Watch with Sonos.** Open **Video** for local files, full screen, preview scrubbing, subtitles and [room-by-room timing](GUIDE.md#video-sync). The beta tab player can delay a shared Chrome or Edge tab by up to three seconds.
+- **Watch with Sonos.** Open **Video** for YouTube and local files, full screen, preview scrubbing, subtitles and [room-by-room timing](GUIDE.md#video-sync). You can also share a browser tab.
 
 [![SoYes planning a mix with whole tracks to fit 15 minutes](docs/timed.png)](docs/timed.png)
 
 ## Watch with Sonos
 
-[![SoYes Video with the selected rooms, local video and browser tools](docs/video.png)](docs/video.png)
+[![SoYes Video with YouTube search, selected rooms and local video controls](docs/video.png)](docs/video.png)
 
 Choose **Video → Try the 20s clip** to check lip sync without downloading a file. Check the room volume, connect the soundtrack and use **Measure** for a starting estimate. Connecting replaces the current source. You can also [download the timing clip](docs/SoYes-Sync-Check.mp4).
 
@@ -44,7 +44,9 @@ The chime should sound as the dot crosses the centre. If the dot gets there firs
 
 [![SoYes playing the timing reference with a room-specific picture delay](docs/film.png)](docs/film.png)
 
-Search YouTube or paste a link to open it in your browser. For other videos you have permission to share, choose **Open tab player** and share one tab with audio. Use the original tab to play, pause and seek. See the [browser guide](GUIDE.md#watch-a-browser-tab-beta) for the limits.
+**[Watch YouTube in SoYes](GUIDE.md#watch-youtube-in-soyes).** Choose a room and open **Video**. Search by name or paste a link, including a start time. Pick a video and choose **Measure** to match three chimes to your speakers, or **Play on** to start watching. Switch to full screen, scrub or jump ten seconds in either direction. Your YouTube picture delay is saved per room, up to three seconds.
+
+Public recordings play directly in the SoYes player. The signed-out interface is unofficial and some videos may be unavailable. For another website, see [sharing a browser tab](GUIDE.md#watch-a-browser-tab-beta).
 
 ## Listen together
 

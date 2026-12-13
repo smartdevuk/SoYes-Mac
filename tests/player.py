@@ -169,6 +169,6 @@ with sync_playwright() as p:
         assert not issues,issues
         assert [op for op,_ in calls].count('film.open')==1
         assert [op for op,_ in calls].count('film.close')==1
-        print('PASS Video, YouTube search handoff, tab status, 4 layouts, clip, subtitles, fullscreen frames, drag and keyboard seeks')
+        print('PASS Video, in-app search request, tab status, 4 layouts, clip, subtitles, fullscreen frames, drag and keyboard seeks')
     finally:
         b.close()

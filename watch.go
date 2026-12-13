@@ -9,8 +9,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"net/url"
-	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -224,72 +222,14 @@ func (t *watchTab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = enc.Encode(map[string]string{"error": err.Error()})
 }
 
-// Searches and watch links go straight to the system browser. Never open a
-// caller-supplied URL, pass a command line to a shell or keep a search log.
-var videoID = regexp.MustCompile(`^[A-Za-z0-9_-]{11}$`)
-
-func youtubeURL(text string) (string, error) {
-	q := strings.TrimSpace(text)
-	if len(q) > 1200 || strings.ContainsAny(q, "\x00\r\n") {
-		return "", errors.New("Enter a search or one YouTube video link.")
-	}
-	if q == "" {
-		return "https://www.youtube.com/", nil
-	}
-	lower := strings.ToLower(q)
-	for _, prefix := range []string{"youtube.com/", "www.youtube.com/", "m.youtube.com/", "youtu.be/", "music.youtube.com/"} {
-		if strings.HasPrefix(lower, prefix) {
-			q = "https://" + q
-			break
-		}
-	}
-	if !strings.Contains(q, "://") && !strings.HasPrefix(q, "//") {
-		return "https://www.youtube.com/results?search_query=" + url.QueryEscape(q), nil
-	}
-	bad := errors.New("Paste a YouTube watch link or enter a search.")
-	u, err := url.Parse(q)
-	if err != nil || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
-		return "", bad
-	}
-	var id string
-	switch strings.ToLower(u.Host) {
-	case "youtu.be":
-		id = strings.TrimPrefix(u.Path, "/")
-	case "www.youtube.com", "youtube.com", "m.youtube.com", "music.youtube.com":
-		if u.Path == "/watch" {
-			id = u.Query().Get("v")
-		} else {
-			for _, prefix := range []string{"/shorts/", "/live/", "/embed/"} {
-				if strings.HasPrefix(u.Path, prefix) {
-					id = strings.TrimPrefix(u.Path, prefix)
-					break
-				}
-			}
-		}
-	}
-	if !videoID.MatchString(id) {
-		return "", bad
-	}
-	return "https://www.youtube.com/watch?v=" + id, nil
-}
 func (a *app) watch(action string, b json.RawMessage) (any, error) {
 	var q struct {
-		ID, Query string
-		Members   []string
-		Delay     int
+		ID      string
+		Members []string
+		Delay   int
 	}
 	if len(b) > 24576 || json.Unmarshal(b, &q) != nil {
 		return nil, errors.New("Invalid video selection.")
-	}
-	if action == "film.youtube" {
-		address, err := youtubeURL(q.Query)
-		if err != nil {
-			return nil, err
-		}
-		if err := systemBrowser(address); err != nil {
-			return nil, errors.New("Cannot open your browser. Check the default browser setting.")
-		}
-		return nil, nil
 	}
 	links := &a.tabs
 	if action == "film.tabStop" {

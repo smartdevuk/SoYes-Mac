@@ -26,12 +26,14 @@ import (
 	"soyes/internal/feeds"
 	"soyes/internal/model"
 	"soyes/internal/sonos"
+	"soyes/internal/youtube"
 )
 
 //go:embed web/*
 var web embed.FS
 
 type app struct {
+	videos           youtube.Client
 	tabs             tabLinks
 	sharing          sharing
 	viewing          viewing
@@ -81,7 +83,7 @@ func (a *app) invoke(action string, b json.RawMessage) (any, error) {
 	switch action {
 	case "updates.check", "updates.view":
 		return updateAction(action, b)
-	case "film.tab", "film.tabStop", "film.tabStatus", "film.youtube":
+	case "film.tab", "film.tabStop", "film.tabStatus":
 		return a.watch(action, b)
 	}
 	if strings.HasPrefix(action, "film.") {
@@ -183,10 +185,28 @@ func (a *app) api(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid payload", 400)
 		return
 	}
-	v, e := a.invoke(strings.TrimPrefix(r.URL.Path, "/api/"), b)
+	var v any
+	action := strings.TrimPrefix(r.URL.Path, "/api/")
+	switch action {
+	case "film.youtube", "film.releaseVideo":
+		var q struct{ Query, Key string }
+		if len(b) > 8192 || json.Unmarshal(b, &q) != nil {
+			e = errors.New("Invalid video selection.")
+		} else if action == "film.releaseVideo" {
+			a.videos.Close(q.Key)
+		} else {
+			v, e = a.videos.Lookup(r.Context(), q.Query)
+		}
+	default:
+		v, e = a.invoke(action, b)
+	}
 	enc := json.NewEncoder(w)
 	if e != nil {
 		w.WriteHeader(400)
+		if action == "film.youtube" && youtube.CanRetry(e) {
+			_ = enc.Encode(map[string]any{"error": e.Error(), "retry": true})
+			return
+		}
 		_ = enc.Encode(map[string]string{"error": e.Error()})
 		return
 	}
@@ -217,6 +237,17 @@ func (a *app) handler() http.Handler {
 			http.SetCookie(w, &http.Cookie{Name: "soyes" + strings.Split(a.host, ":")[1], Value: a.token, HttpOnly: true, SameSite: http.SameSiteStrictMode, Path: "/"})
 			path := "/"
 			http.Redirect(w, r, path+"#"+a.token, http.StatusFound)
+			return
+		}
+		// WebKit's native media process can omit all window cookies. Only the
+		// two read-only tracks use their own expiring, 192-bit session key.
+		// Dispatch directly, never through the mux that serves other assets.
+		if strings.HasPrefix(r.URL.Path, "/movie/") {
+			if origin := r.Header.Get("Origin"); origin != "" && origin != "http://"+a.host {
+				http.Error(w, "Forbidden", 403)
+				return
+			}
+			a.videos.ServeHTTP(w, r)
 			return
 		}
 		c, err := r.Cookie("soyes" + strings.Split(a.host, ":")[1])

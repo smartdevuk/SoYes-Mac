@@ -1,0 +1,156 @@
+.onlineSource .videoSearch input[type='search'] {
+  flex: 1;
+}
+.onlineSource .tabIntro > div {
+  max-width: none;
+}
+.onlineSource .pasteVideo {
+  background: var(--faint);
+}
+.onlineSource .pasteVideo:hover {
+  color: var(--mint);
+}
+.ytCount {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  justify-content: space-between;
+  margin: 23px 0 13px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.ytCount span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ytCount b {
+  font-weight: 600;
+  color: var(--fg);
+}
+.ytCount .see {
+  flex-shrink: 0;
+}
+.ytGrid {
+  display: grid;
+  gap: 22px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(218px, 100%), 1fr));
+}
+.ytResult {
+  min-width: 0;
+}
+.ytChoice {
+  text-align: left;
+  width: 100%;
+  display: block;
+  color: var(--fg);
+  border-radius: 13px;
+  padding: 0;
+  background: transparent;
+}
+.ytChoice:hover,
+.ytChoice:focus-visible {
+  color: var(--mint);
+}
+.ytCover {
+  position: relative;
+  overflow: hidden;
+  display: block;
+  background: #080f17;
+  border-radius: 12px;
+  aspect-ratio: 16/9;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.ytCover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ytCover span {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  background: #03090de6;
+  font: 500 11px var(--mono);
+  color: white;
+  border-radius: 5px;
+  padding: 4px 6px;
+}
+.ytCover i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0612175c;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.ytCover i svg {
+  width: 44px;
+  height: 44px;
+  padding: 12px;
+  background: var(--mint);
+  color: #08221b;
+  border-radius: 50%;
+}
+.ytChoice:is(:hover, :focus-visible) .ytCover i,
+.ytCover i.loading {
+  opacity: 1;
+}
+.ytChoice strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 15px;
+  line-height: 1.36;
+  margin: 10px 2px 4px;
+  font-weight: 600;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.ytAuthor {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+  margin: 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.onlineSource p.videoError {
+  font-size: 14px;
+  color: #ffbfac;
+}
+.videoSpinner {
+  animation: ytSpin 0.85s linear infinite;
+}
+@keyframes ytSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .videoSpinner {
+    animation: none;
+  }
+}
+@container (max-width:620px) {
+  .onlineSource .videoSearch {
+    flex-wrap: wrap;
+  }
+  .filmPage .onlineSource .videoSearch input[type='search'] {
+    flex-basis: 100%;
+  }
+  .onlineSource .videoSearch .primary {
+    flex: 1;
+  }
+  .ytGrid {
+    grid-template-columns: repeat(auto-fill, minmax(min(169px, 100%), 1fr));
+  }
+}
+
+.onlineSource .videoError .see {
+  display: block;
+  margin-top: 6px;
+}

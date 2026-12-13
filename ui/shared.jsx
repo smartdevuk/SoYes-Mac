@@ -90,15 +90,19 @@ export const safe =
 export const date = (s) =>
   s ? new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
 const token = location.hash.slice(1)
-export async function call(action, body = {}) {
+export async function call(action, body = {}, signal) {
   const r = await fetch('/api/' + action, {
+    signal,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-SoYes': token },
     body: JSON.stringify(body),
   })
   const payload = await r.json().catch(() => null)
-  if (!r.ok)
-    throw Error(payload?.error || 'Cannot reach the desktop controller. Reopen SoYes and try again.')
+  if (!r.ok) {
+    const error = Error(payload?.error || 'Cannot reach the desktop controller. Reopen SoYes and try again.')
+    error.retry = payload?.retry === true
+    throw error
+  }
   return payload
 }
 export function useQuery(action, params = {}, rev = 0, delay = 0) {

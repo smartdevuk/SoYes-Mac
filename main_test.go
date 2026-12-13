@@ -45,6 +45,11 @@ func TestPrivateWindow(t *testing.T) {
 	}
 	request("GET", "/", "", url, "", c, 200)
 	request("GET", "/audio/local_unknown", "", url, "", nil, 403)
+	request("GET", "/movie/missing/audio", "", url, "", nil, 404)
+	request("GET", "/movie/missing/video", "", "https://example.com", "", nil, 403)
+	request("GET", "/movie/../timing.mp4", "", url, "", nil, 404)
+	request("GET", "/timing.mp4", "", url, "", nil, 403)
+	request("POST", "/api/film.youtube", "{}", url, a.token, nil, 403)
 	request("POST", "/api/load", "{}", url, "", c, 403)
 	request("POST", "/api/save", "{}", "https://example.org", a.token, c, 403)
 	request("POST", "/api/save", "{", url, a.token, c, 400)

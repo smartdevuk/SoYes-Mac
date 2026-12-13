@@ -11,9 +11,9 @@ export class Movie extends Soundtrack {
   moving = false
   position = 0
 
-  constructor(picture, room, ids, delay, call, render, fail) {
+  constructor(picture, room, ids, delay, call, render, fail, online = false) {
     super(room, ids, call, fail)
-    Object.assign(this, { picture, delay, render })
+    Object.assign(this, { picture, delay, render, online })
     this.sound.preload = 'auto'
     this.sound.onerror = () =>
       this.fault('This file cannot be decoded here. Try an MP4 with stereo AAC.')
@@ -55,6 +55,11 @@ export class Movie extends Soundtrack {
     this.cancelPreview()
     if (this.closed || !this.ready || !Number.isFinite(seconds)) return
     const cursor = destination(seconds, this.picture.duration)
+    if (this.online) {
+      this.resumeAfterSeek = !!this.resumeAfterSeek || !this.sound.paused
+      this.sound.pause()
+      this.seekStarted = performance.now()
+    }
     this.clock.reset(cursor)
     this.position = cursor
     this.moving = false
@@ -70,11 +75,17 @@ export class Movie extends Soundtrack {
   }
   async toggle() {
     if (!this.ready || this.closed) return
-    if (!this.sound.paused) {
+    if (!this.sound.paused || this.resumeAfterSeek) {
+      this.resumeAfterSeek = false
       this.sound.pause()
       return
     }
     if (this.sound.ended) this.seek(0)
+    if (this.online && (this.picture.seeking || this.sound.seeking)) {
+      this.resumeAfterSeek = true
+      this.seekStarted = performance.now()
+      return
+    }
     try {
       await this.context.resume()
       if (!this.closed) await this.sound.play()
@@ -87,6 +98,18 @@ export class Movie extends Soundtrack {
     const now = performance.now(),
       s = this.sound,
       p = this.picture
+    // For remote media, do not send speech over the old frame during a
+    // network seek. A second pause or Measure cancels the pending resume.
+    if (this.resumeAfterSeek && this.ready && this.previewAt === undefined) {
+      if (!s.seeking && !p.seeking && p.readyState >= 2) {
+        this.resumeAfterSeek = false
+        this.toggle()
+      } else if (now - this.seekStarted > 15000) {
+        this.resumeAfterSeek = false
+        this.fault('The video stalled. Check the connection and reopen this result.')
+        return
+      }
+    }
     if (!this.waitingForSeek && !s.seeking) {
       this.clock.push(now, s.currentTime, this.moving && !s.paused)
     }
@@ -118,8 +141,8 @@ export class Movie extends Soundtrack {
     if (!(this.lastRender > now - 120)) {
       this.lastRender = now
       this.render({
-        playing: !s.paused,
-        seeking: this.waitingForSeek,
+        playing: !s.paused || !!this.resumeAfterSeek,
+        seeking: this.waitingForSeek || !!this.resumeAfterSeek,
         ended: s.ended,
         ready: this.ready,
         position: target.seconds,

@@ -8,7 +8,6 @@ import {
   Minimize,
   ScreenShareOff,
   Speaker,
-  ExternalLink,
   AudioLines,
 } from 'lucide-react'
 import { Soundtrack } from './soundtrack.mjs'
@@ -277,9 +276,6 @@ function Watch({ info }) {
                 <MonitorPlay />
                 {state ? 'Choose a tab…' : 'Choose a tab with sound'}
               </button>
-              <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">
-                Open YouTube <ExternalLink />
-              </a>
               <p className="fine">
                 Share only content you have permission to play. A rolling picture buffer stays in
                 memory for timing. Only sound goes to Sonos. Keep SoYes open.

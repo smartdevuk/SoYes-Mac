@@ -15,28 +15,6 @@ import (
 	"soyes/internal/film"
 )
 
-func TestWatchLinks(t *testing.T) {
-	const watch = "https://www.youtube.com/watch?v=ABCDEFGHI-j"
-	for text, want := range map[string]string{
-		"  ":                                     "https://www.youtube.com/",
-		"drums & bass":                           "https://www.youtube.com/results?search_query=drums+%26+bass",
-		"https://youtu.be/ABCDEFGHI-j?si=ignore": watch,
-		"youtube.com/watch?v=ABCDEFGHI-j#test":   watch,
-		"https://m.youtube.com/shorts/ABCDEFGHI-j": watch,
-		"https://www.youtube.com/live/ABCDEFGHI-j": watch,
-	} {
-		got, err := youtubeURL(text)
-		if err != nil || want != got {
-			t.Fatalf("%q got %q err %v", text, got, err)
-		}
-	}
-	for _, text := range []string{"https://example.com/watch?v=ABCDEFGHI-j", "https://user@youtube.com/watch?v=ABCDEFGHI-j", "https://youtube.com:9999/watch?v=ABCDEFGHI-j", "file:///tmp/a", "//youtu.be/ABCDEFGHI-j", "https://youtu.be/a", "https://www.youtube.com/watch?v=invalid", "line\nbreak"} {
-		if _, err := youtubeURL(text); err == nil {
-			t.Errorf("accepted %q", text)
-		}
-	}
-}
-
 type tabStub struct {
 	starts, stops int
 	audio         []byte

@@ -70,3 +70,11 @@ The video test uses generated sound and a simulated receiver. It checks the enco
 Run `tests/browser.py player.py` with the same Python environment as `film.py` for the built-in clip, single seek on release, room volume, subtitles, fullscreen frame checks and the tab-player controls. The source and speaker endpoints are simulated.
 
 For a real encoder and decoder test, set `SOYES_WATCH_BROWSER` to the path to Python with Playwright, set `CHROME_BIN` to Chrome and make FFmpeg available. Run `go test -run TestWatch -v -count=1 .` in the repository root. Add `SOYES_TEST_CHROME_TAB=1` to share a generated clock and tone between two isolated headless Chrome tabs. This test measures picture delay, decodes the MP3 and verifies shutdown.
+
+### Integrated YouTube player
+
+Run `python tests/browser.py online_browser.py` to check search, retry, room confirmation, both media clocks, seeking, Measure and a timestamped link with simulated speakers. Set `SOYES_PLAYER_SHOTS` to an empty directory for screenshots. The fixture uses the bundled MP4. `go test ./internal/youtube` checks input parsing, format selection, track bounds and expired or closed session keys.
+
+Set `SOYES_LIVE_VIDEO=1` only for an optional network check. This sends a query for the public Blender Foundation test film to YouTube, then loads and seeks the recording signed out. An unavailable video or connection can fail this check. The continuous integration tests use a local recording.
+
+Set `SOYES_WEBKIT=1` in a macOS environment with Playwright WebKit for the Web Audio and MP4 check.

@@ -8,8 +8,8 @@
   <key>CFBundleExecutable</key><string>SoYes</string>
   <key>CFBundleIconFile</key><string>SoYes.icns</string>
   <key>CFBundleIdentifier</key><string>uk.smartdev.SoYes</string>
-  <key>CFBundleVersion</key><string>4</string>
-  <key>CFBundleShortVersionString</key><string>3.2.0</string>
+  <key>CFBundleVersion</key><string>5</string>
+  <key>CFBundleShortVersionString</key><string>3.4.0</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
