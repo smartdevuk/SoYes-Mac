@@ -1,4 +1,4 @@
-SoYes 3.2.0 • Open source licences
+SoYes 3.4.0 • Open source licences
 
 MIT License
 
