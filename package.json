@@ -1,15 +1,17 @@
 {
   "name": "soyes",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "scripts": {
-    "build": "esbuild ui/main.jsx --bundle --minify --legal-comments=linked --loader:.woff2=file --external:/*.webp --asset-names=[name] --outfile=web/app.js"
+    "build": "esbuild app=ui/main.jsx remote=ui/remote.jsx --bundle --minify --legal-comments=linked --loader:.woff2=file --external:/*.webp --asset-names=[name] --outdir=web && node -e \"require('fs').copyFileSync('node_modules/@breezystack/lamejs/dist/lamejs.iife.js','web/lamejs.iife.js')\""
   },
   "dependencies": {
+    "@breezystack/lamejs": "1.2.7",
     "@fontsource-variable/inter": "^5.2.0",
     "@fontsource-variable/space-grotesk": "^5.2.0",
     "@fontsource/ibm-plex-mono": "^5.2.0",
     "lucide-react": "^0.563.0",
+    "qrcode.react": "4.2.0",
     "react": "^19.2.1",
     "react-dom": "^19.2.1"
   },

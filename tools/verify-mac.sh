@@ -7,7 +7,8 @@ test "$(uname -s)" = Darwin || { echo "Run this check on a Mac." >&2; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 (cd downloads && shasum -a 256 -c SHA256SUMS)
-pkgutil --expand-full downloads/SoYes-0.1.0-mac-universal.pkg "$tmp/pkg"
+version=$(node -p "require('./package.json').version")
+pkgutil --expand-full "downloads/SoYes-$version-mac-universal.pkg" "$tmp/pkg"
 app="$tmp/pkg/Payload/SoYes.app"
 plutil -lint "$app/Contents/Info.plist"
 codesign --verify --strict --deep --verbose=2 "$app"

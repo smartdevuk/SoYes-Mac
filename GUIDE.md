@@ -1,6 +1,6 @@
 # Listening with SoYes on Mac
 
-Download the [universal Mac installer](https://github.com/smartdevuk/SoYes-Mac/raw/refs/heads/main/downloads/SoYes-0.1.0-mac-universal.pkg) on macOS 13 or later. Both Intel and Apple Silicon are included. Close any existing copy before installing an update.
+Download the [universal Mac installer](https://github.com/smartdevuk/SoYes-Mac/raw/refs/heads/main/downloads/SoYes-0.2.0-mac-universal.pkg) on macOS 13 or later. Both Intel and Apple Silicon are included. Close any existing copy before installing an update.
 
 This preview has an ad-hoc app signature, an unsigned installer and no notarization. macOS may block it. Review [Apple’s instructions on opening software safely](https://support.apple.com/en-gb/102445) before deciding whether to proceed. You can also [build locally](BUILD.md). The package places SoYes.app in Applications without adding startup items or running install scripts.
 
@@ -16,6 +16,44 @@ If nothing appears, check that both devices are on the same home network. Guest 
 - Adjust one room with its own slider. The bottom slider adjusts the selected group. Check each room’s level before grouping.
 - **Save current** stores the group by speaker identifiers. A preset changes membership and leaves volume alone.
 - **This Mac** is a separate player. Switching controls between Mac and Sonos does not stop either player. Local audio cannot join a Sonos group.
+
+## A few minutes or a whole evening
+
+**Quick Play → Fit to time** chooses whole songs for a 10–60 minute window. Pick a mix and a length, then select **Preview**. The time beside the title is the sum of the selected tracks. Change the length, use **New mix** to draw a different sample or save the result as a playlist. SoYes prefers songs outside the last 50 tracks in its local history when the fit is close. It skips unknown lengths and duplicate artist/title pairs. Crossfade, repeat, interruptions and inaccurate tags can change the finish time.
+
+**Full queue** shows estimated start times for loaded tracks after the current song during sequential playback. Estimates stop at unknown lengths. Shuffled queues, live streams and paused playback have no prediction.
+
+## Around the house
+
+**Speakers → Rooms** shows a card for each group when there is more than one. Select a card to control that group or use its play button. **Pause all** asks before sending commands. A live station may stop.
+
+**Quiet for a moment** lowers audible rooms in the selected group to about one third of their levels. Use **Restore volume** in the same group to bring them back. Speakers that moved, were muted or no longer have the lowered level are skipped. The app keeps this temporary memory only while it is running.
+
+**Speakers → Scenes → Save this group** saves the current members, individual levels and optional EQ, music and sleep timer. For example, make a breakfast scene for the kitchen and living room with a saved playlist. Pick **Keep current source** to leave playback in the main room unchanged. Saved scenes also appear on Home.
+
+When running a scene, check the proposed changes. Extra members may leave the main group. A room leading an unrelated group must be separated first. Music can replace the queue. Muted rooms stay muted. If a speaker drops off the network, check the group before retrying because some changes may already have completed.
+
+## Listen together
+
+Use **Speakers → Listen together** on a trusted home network. Select a Sonos room first. Choose either or both of the following options.
+
+- **Guest votes** shares up to 100 songs from a Quick Play mix or 500 indexed tracks from one playlist. Scan the guest code on a phone. Each device address gets three votes. Tap a heart again to withdraw it. Only the host can add a pick with **Queue** or **Play next**. Adding a song releases its votes. A vote by itself never interrupts playback.
+- **Tablet remote** opens a touch player in a browser on iPad, Android or another computer. It can play, pause, skip, view upcoming songs and, if enabled, request group volume up to your chosen value. This limit applies to that remote’s requests. Individual speaker levels and other controllers can differ. **Show player only** hides the list. If you also enabled voting, the remote can vote too.
+
+Choose **Start sharing** and give each person the correct code. SoYes creates a temporary web address on this computer. Keep it awake and on the same private network as the speakers and guests. Guest-network isolation, VPNs, container networking and firewall rules can prevent access. Never forward this port to the internet.
+
+The room name, current song and selected list are visible to people with a link. The remote can also see upcoming songs from the active queue. The local HTTP connection is unencrypted. Links are secret and disappear from the browser address bar after opening. Refreshing the page requires another scan. Voting uses the device address in memory. People sharing one address share a vote allowance.
+
+**End sharing** disables both codes. Closing the desktop app or reaching four hours ends access too. The Sonos queue stays in place. Changes to group membership suspend remote commands. End the link before regrouping or changing networks.
+
+## Video sync
+
+1. Choose the speakers and check their volume. Open **Speakers → Rooms → Sync a local video** and choose a file this computer can play. Try a local MP4 with H.264 video and stereo AAC sound. Codec and Web Audio support depend on the desktop webview. Protected video and other apps’ playback are outside this feature.
+2. **Connect soundtrack** replaces the group’s current source with a temporary MP3 stream. Only the chosen file’s audio goes to the speaker. The picture stays on this computer. Keep the window open. No microphone, screen recording or external encoder is required.
+3. When the player connects, choose **Measure**. Tap **I hear it** at the first sound of each of three double notes. The middle tap time, less a rough 180 ms reaction allowance, gives a starting estimate. Inconsistent taps prompt a retry.
+4. Apply the result and press **Play**. If the picture arrives first, raise the picture delay. If sound arrives first, lower it. The slider adjusts in 10 ms steps between 0 and 8 seconds. Arrow buttons nudge it by 50 ms. This computer remembers the setting for the main room.
+
+Sonos buffers live audio. Video sync delays the picture to follow it. A pause or seek can take the same time to reach the screen. Recheck after regrouping or a network change. Closing the player ends the local relay and checks the current source before asking Sonos to stop. The previous source does not automatically resume.
 
 ## Music and audiobooks
 

@@ -1,3 +1,6 @@
+import Video from './Video'
+import { QuietButton } from './Listening'
+import { upcoming } from './listening.mjs'
 import React, { useEffect, useState } from 'react'
 import {
   Play,
@@ -300,6 +303,22 @@ export function GroupDialog({ full = false }) {
         Pick a room to control it. Use + to group it, or Move here to transfer playback from the selected
         room.
       </p>
+      <div className="roomQuick">
+        <QuietButton />
+        {full && room && <Video />}
+        {!full && room && (
+          <>
+            <button className="see" onClick={() => go('Speakers', { section: 'Scenes' })}>
+              <Bookmark />
+              Scenes
+            </button>
+            <button className="see" onClick={() => go('Speakers', { section: 'Listen together' })}>
+              <Group />
+              Listen together
+            </button>
+          </>
+        )}
+      </div>
       {rooms.map((r) => (
         <RoomRow key={r.id} r={r} expanded done={done} />
       ))}
@@ -424,6 +443,7 @@ export function QueuePage() {
     await newList(list)
   })
   const [drag, setDrag] = useState(null)
+  const starts = upcoming(now, page, offset)
   return (
     <>
       <div className="tools">
@@ -493,6 +513,11 @@ export function QueuePage() {
                 <small>{textFor(i)}</small>
               </span>
             </button>
+            {starts[n] && (
+              <span className="eta" title="Estimated start, assuming uninterrupted playback">
+                ~{starts[n].toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
             <span className="time">{i.duration ? time(i.duration) : ''}</span>
             <Icon title="Move up" disabled={index === 1} onClick={safe(() => move(index - 1))}>
               <ArrowUp />

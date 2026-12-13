@@ -1,0 +1,322 @@
+.soTabs {
+  display: inline-flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #0b0f16;
+  border: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.soTabs button,
+.togetherHero .eyebrow,
+.roomSetting,
+.pickRow > span,
+.sceneIcon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.soTabs button {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 15px;
+  border-radius: 8px;
+}
+.soTabs button svg,
+.pickRow span svg,
+.togetherHero .eyebrow svg {
+  height: 16px;
+  width: 16px;
+}
+.soTabs button[aria-pressed='true'] {
+  background: #42f5cf17;
+  color: var(--mint);
+}
+.soTabs button:hover {
+  color: var(--fg);
+}
+.speakerTabs {
+  margin: 0 0 25px;
+}
+.together,
+.sceneForm,
+.sceneSection,
+.household {
+  max-width: 1080px;
+}
+.togetherHero,
+.linkCard,
+.scene,
+.groupCard,
+.sceneForm {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: linear-gradient(130deg, #18212d, #10151e);
+}
+.togetherHero {
+  padding: clamp(25px, 4cqw, 45px);
+  background:
+    linear-gradient(90deg, #0a111bf5, #101621d1 52%, #0b101c20),
+    url('/night.webp') center 48% / cover;
+  margin-bottom: 20px;
+}
+.togetherHero h2 {
+  font-size: clamp(28px, 4.7cqw, 51px);
+  margin: 16px 0 10px;
+  max-width: 570px;
+}
+.togetherHero .eyebrow,
+.liveTrack svg,
+.roomSetting svg,
+.pickRow > span,
+.sceneIcon,
+.groupCard.chosen .icon,
+.groupCard.chosen b {
+  color: var(--mint);
+}
+.togetherHero p,
+.linkCard p {
+  color: #becad8;
+  max-width: 440px;
+  line-height: 1.6;
+}
+.roomSetting {
+  padding: 18px 0;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.roomSetting > span {
+  flex: 1;
+  line-height: 1.45;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.roomSetting input:not([type='checkbox']),
+.roomSetting select {
+  flex: 0 1 49%;
+  max-width: 49%;
+}
+.roomSetting input[type='checkbox'] {
+  accent-color: var(--mint);
+  width: 20px;
+  height: 20px;
+}
+.linkCard small,
+.roomSetting small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.localNote {
+  font-size: 13px;
+  margin: 16px 0;
+  max-width: 740px;
+  color: var(--muted);
+}
+.notice {
+  padding: 13px 16px;
+  margin-bottom: 12px;
+  color: #f8c899;
+  background: #ff9b3314;
+  border-radius: 12px;
+}
+.linkHead b,
+.tally h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.linkCard {
+  display: flex;
+  gap: clamp(18px, 3.8cqw, 42px);
+  align-items: center;
+  margin-top: 20px;
+  padding: clamp(18px, 3.8cqw, 35px);
+  background:
+    linear-gradient(115deg, #172531f5, #0c1827ea 57%, #0d1728ac),
+    url('/night.webp') center 46% / cover;
+}
+.codeBox svg {
+  height: auto;
+  width: clamp(175px, 26cqw, 240px);
+  border-radius: 11px;
+}
+.linkCard h2 {
+  font-size: clamp(25px, 3.4cqw, 38px);
+  margin: 12px 0 6px;
+}
+.linkCard .see {
+  color: var(--mint);
+  margin: 7px 0 5px -6px;
+}
+.liveTrack {
+  margin-top: 15px;
+  font-size: 13px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.liveTrack b {
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.tally {
+  margin: 25px 0 12px;
+}
+.tally input {
+  max-width: 200px;
+}
+.pickRow {
+  padding: 10px 3px;
+  border-bottom: 1px solid var(--line);
+}
+.pickRow > span {
+  min-width: 55px;
+  font: 14px var(--mono);
+}
+.pickRow .btn,
+.pickRow .see {
+  min-height: 35px;
+}
+.groupCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.scene,
+.groupCard {
+  padding: 14px;
+  gap: 5px;
+  min-width: 0;
+  border-radius: 13px;
+}
+.scene .miniTrack,
+.groupCard .miniTrack {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.groupCard.chosen {
+  background: linear-gradient(135deg, #12302f, #121c25);
+  border-color: #42f5cf45;
+}
+.scene:hover,
+.groupCard:hover {
+  border-color: var(--soft);
+}
+.sceneIcon {
+  justify-content: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #42f5cf16;
+}
+.scene:nth-child(even) .sceneIcon {
+  background: #b5a2ff19;
+  color: var(--lilac);
+}
+.scene .icon svg {
+  width: 16px;
+  height: 16px;
+}
+.sceneForm {
+  padding: 22px;
+}
+.sceneLevel {
+  padding: 9px 0;
+}
+.sceneLevel b {
+  flex: 0 1 34%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-transform: capitalize;
+}
+.sceneLevel input {
+  flex: 1;
+  accent-color: var(--mint);
+  padding: 0;
+}
+.sceneLevel span {
+  font: 13px var(--mono);
+  width: 44px;
+  text-align: right;
+}
+.sceneCompact {
+  margin-top: 26px;
+}
+.sceneCompact .groupCards {
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+}
+.household {
+  margin-bottom: 25px;
+}
+.roomQuick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.roomQuick .see:first-child {
+  color: var(--mint);
+}
+.eta {
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+.fitMix {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 18px;
+  margin: 0 0 18px;
+  border: 1px solid #42f5cf35;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #42f5cf10, #14233378);
+}
+.fitMix > div {
+  margin-right: auto;
+  flex: 1 1 180px;
+}
+.fitMix > svg {
+  color: var(--mint);
+}
+.fitMix small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.fitMix select {
+  max-width: 100%;
+  min-height: 38px;
+}
+@container (max-width:640px) {
+  .linkCard {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .codeBox {
+    align-self: center;
+  }
+  .eta {
+    display: none;
+  }
+  .soTabs button {
+    padding: 8px 10px;
+  }
+  .roomSetting {
+    flex-wrap: wrap;
+  }
+  .roomSetting select {
+    max-width: 55%;
+  }
+  .pickRow .see {
+    font-size: 12px;
+  }
+}

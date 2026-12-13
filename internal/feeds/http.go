@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const userAgent = "SoYes/0.1.0 (Mac podcast and radio player)"
+const userAgent = "SoYes/0.2.0 (Mac podcast and radio player)"
 
 var errPublicURL = errors.New("enter a public HTTP or HTTPS URL without embedded credentials")
 

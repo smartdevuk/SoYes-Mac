@@ -147,7 +147,7 @@ func (e *Engine) podcast(w http.ResponseWriter, r *http.Request, uri string) {
 			return nil, err
 		}
 		req.Header.Set("Accept-Encoding", "identity")
-		req.Header.Set("User-Agent", "SoYes/0.1.0 (Mac podcast player)")
+		req.Header.Set("User-Agent", "SoYes/0.2.0 (Mac podcast player)")
 		if rng != "" {
 			req.Header.Set("Range", rng)
 		}

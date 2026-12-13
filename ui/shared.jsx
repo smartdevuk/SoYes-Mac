@@ -215,13 +215,14 @@ export function Range({ value, onChange, label, disabled = false, max = 100 }) {
     />
   )
 }
-export function Section({ title, icon: Symbol, action, onClick, children }) {
+export function Section({ title, icon: Symbol, action, onClick, extra, children }) {
   return (
     <section className="shelf">
       <div className="line heading">
         {Symbol && <Symbol />}
         <h2>{title}</h2>
         <span className="space" />
+        {extra}
         {action && (
           <button className="see" onClick={onClick}>
             {action}

@@ -28,16 +28,21 @@ def notice(text, license):
     return '\n\n' + text + '\n' + ('=' * len(text)) + '\n\n' + license.read_text(encoding='utf8').strip()
 
 def licenses():
-    data = 'SoYes ' + version + ' • Third-party notices'
+    data = 'SoYes ' + version + ' • Open source licences\n\n' + Path('LICENSE').read_text(encoding='utf8') + '\nThird-party notices'
     go = Path(subprocess.check_output(['go', 'env', 'GOROOT'], text=True).strip())
     data += notice('Go runtime and standard library', go / 'LICENSE')
     for dep in re.findall(r'^\s*([^\s]+) v[0-9].*$', Path('go.mod').read_text(), flags=re.M):
         module = Path(subprocess.check_output(['go', 'list', '-m', '-f', '{{.Dir}}', dep], text=True).strip())
         path = next(p for p in (module/'LICENSE', module/'UNLICENSE', module/'LICENSE.txt',module/'LICENSE.md') if p.exists())
         data += notice(dep, path)
-    for dep in ['react','react-dom','scheduler','lucide-react','@fontsource-variable/inter',
+    for dep in ['react','react-dom','scheduler','qrcode.react','lucide-react','@fontsource-variable/inter',
                 '@fontsource-variable/space-grotesk','@fontsource/ibm-plex-mono']:
         data += notice(dep, Path('node_modules')/dep/'LICENSE')
+    data += '\n\nQR Code generator library (TypeScript)\nCopyright (c) Project Nayuki. MIT licence as reproduced above.\n'
+    data += notice('LAME / @breezystack/lamejs 1.2.7 (LGPL) · https://lame.sourceforge.io/',Path('node_modules/@breezystack/lamejs/LICENSE'))
+    data += '\nThe unmodified encoder is a separate script. To replace it, see third_party/README.md in the source repository.\n'
+    data += notice('GNU Lesser General Public License v3', Path('third_party/LGPL-3.0.txt'))
+    data += notice('GNU General Public License v3', Path('third_party/GPL-3.0.txt'))
     Path('NOTICES.txt').write_text(data + '\n', encoding='utf8')
 
 

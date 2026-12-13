@@ -1,0 +1,17 @@
+*.sh text eol=lf
+*.go text eol=lf
+*.js text eol=lf
+*.jsx text eol=lf
+*.mjs text eol=lf
+*.py text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+SHA256SUMS text eol=lf
+*.deb binary
+*.pkg binary
+*.png binary
+*.webp binary
+*.zip binary
+*.exe binary
+*.gz binary

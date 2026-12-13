@@ -189,7 +189,7 @@ static NSMenu *submenu(NSMenu *bar, NSString *name) {
  initiatedByFrame:(WKFrameInfo *)frame completionHandler:(void (^)(NSArray<NSURL *> *))handler {
     if (!frame.isMainFrame || ![self local:web.URL]) { handler(nil); return; }
     NSOpenPanel *panel = [NSOpenPanel openPanel];
-    panel.title = @"Import OPML subscriptions";
+    panel.title = @"Choose a local file";
     panel.canChooseDirectories = NO;
     panel.canChooseFiles = YES;
     panel.allowsMultipleSelection = NO;

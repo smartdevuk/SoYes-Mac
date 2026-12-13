@@ -1,3 +1,5 @@
+import { Scenes } from './Listening'
+import { timedMix } from './timedMix.mjs'
 import React, { useState, useRef, useEffect } from 'react'
 import {
   Play,
@@ -34,6 +36,7 @@ import {
   Speaker,
   Globe2,
   Zap,
+  Timer,
   X,
   PenLine,
 } from 'lucide-react'
@@ -193,16 +196,48 @@ function Hero() {
 }
 function Mixes({ all = false }) {
   const { catalog, play, go, menu } = useApp()
+  const [timed, show] = useState(false)
+  const [source, select] = useState('')
+  const [minutes, setMinutes] = useState(30)
   const mixes = useQuery('catalog.list', { view: 'mixes' }, catalog.updated + '-' + catalog.tracks)
   const items = mixes.data?.items || []
+  const selected =
+    items.find((i) => i.id === source) || items.find((i) => i.title === 'All songs') || items[0]
   if (!catalog.tracks) return null
   return (
     <Section
       title="Quick Play"
       icon={Zap}
+      extra={
+        selected && (
+          <button className="see" aria-expanded={timed} onClick={() => show(!timed)}>
+            <Timer />
+            Fit to time
+          </button>
+        )
+      }
       action={all ? 'Browse genres' : 'All mixes'}
       onClick={() => go('Music', { tab: all ? 'genres' : 'mixes' })}
     >
+      {timed && selected && (
+        <div className="fitMix">
+          <div>
+            <b>How long have you got?</b>
+            <small>Whole songs, with fewer recent repeats.</small>
+          </div>
+          <select aria-label="Mix style" value={selected.id} onChange={(e) => select(e.target.value)}>
+            {items.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.title}
+              </option>
+            ))}
+          </select>
+          <Minutes value={minutes} change={setMinutes} />
+          <button className="btn primary" onClick={() => go('Collection', { item: selected, minutes })}>
+            Preview
+          </button>
+        </div>
+      )}
       <div className="mixes">
         {(all ? items : items.slice(0, 6)).map((i) => (
           <button
@@ -247,6 +282,7 @@ function HomePage() {
   return (
     <>
       <Hero />
+      <Scenes compact />
       <Mixes />
       {prefs.history.length > 0 && (
         <Section
@@ -493,7 +529,7 @@ export function LibrarySettings() {
         ))}
       </div>
       <div className="block">
-        <h3>SoYes for Mac · 0.1.0 preview</h3>
+        <h3>SoYes for Mac · 0.2.0 preview</h3>
         <p>
           Speaker controls work on your home network. Allow SoYes on private networks for discovery and
           streaming. Podcast searches use Apple Podcasts UK. Station searches use Radio Browser. External
@@ -648,18 +684,50 @@ function Library({ books = false }) {
     </>
   )
 }
+function Minutes({ value, change, reset = false }) {
+  return (
+    <select aria-label="Mix length" value={value} onChange={(e) => change(+e.target.value)}>
+      {reset && <option value={0}>24 tracks</option>}
+      {[10, 15, 20, 25, 30, 40, 45, 60].map((n) => (
+        <option key={n} value={n}>
+          {n} minutes
+        </option>
+      ))}
+    </select>
+  )
+}
 function Collection() {
   const { route, prefs, patch, play, ask, go, back, notify, newList } = useApp(),
     i = route.item
   const list = prefs.lists.find((x) => x.id === i.id),
     [offset, set] = useState(0)
-  const data = useQuery(!i.list ? 'catalog.list' : null, {
-    kind: i.source || 'track',
-    parent: i.id,
-    limit: i.kind === 'mix' ? 24 : 1000,
-    offset,
-  })
-  const items = i.list ? list?.items || [] : data.data?.items || []
+  const [minutes, setMinutes] = useState(route.minutes || 0)
+  const [seed, refresh] = useState(0)
+  const [recent] = useState(
+    () =>
+      new Set(
+        prefs.history
+          .filter((t) => t.kind === 'track')
+          .slice(0, 50)
+          .map((t) => t.id),
+      ),
+  )
+  const data = useQuery(
+    !i.list ? 'catalog.list' : null,
+    {
+      kind: i.source || 'track',
+      parent: i.id,
+      limit: i.kind === 'mix' ? 100 : 1000,
+      offset,
+    },
+    seed,
+  )
+  const pool = i.list ? list?.items || [] : data.data?.items || []
+  const items = React.useMemo(
+    () => (i.kind !== 'mix' ? pool : minutes ? timedMix(pool, minutes * 60, recent) : pool.slice(0, 24)),
+    [pool, i.kind, minutes, recent],
+  )
+  const length = items.reduce((s, t) => s + (t.duration || 0), 0)
   const update = (part) =>
     patch({ lists: prefs.lists.map((l) => (l.id === i.id ? { ...l, ...part } : l)) })
   const reorder = (n, delta) => {
@@ -675,6 +743,27 @@ function Collection() {
   ]
   return (
     <>
+      {i.kind === 'mix' && (
+        <div className="fitMix">
+          <Timer />
+          <div>
+            <b>
+              {minutes ? 'Fit to time' : 'Mix length'}
+              {length > 0 ? '  ·  ' + time(length) : ''}
+            </b>
+            <small>
+              {minutes
+                ? 'Whole songs by listed length. Playback settings may change the finish time.'
+                : 'Choose a duration to fit whole songs.'}
+            </small>
+          </div>
+          <Minutes value={minutes} change={setMinutes} reset />
+          <button className="btn" onClick={() => refresh(seed + 1)}>
+            <RefreshCw />
+            New mix
+          </button>
+        </div>
+      )}
       <div className="tools">
         <button className="btn primary" disabled={!items.length} onClick={() => play(i, { items })}>
           <Play fill="currentColor" /> Play{' '}
@@ -740,7 +829,17 @@ function Collection() {
         <Pager limit={1000} offset={offset} total={data.data?.total || 0} set={set} />
       )}
       <Rows items={items} sequence extras={list ? opts : null} />
-      {!data.loading && !items.length && (
+      {!data.loading && !items.length && i.kind === 'mix' && (
+        <Empty
+          title="No matching tracks"
+          text={
+            minutes
+              ? 'Try a longer mix or check that your tracks have durations.'
+              : 'Try a different mix.'
+          }
+        />
+      )}
+      {!data.loading && !items.length && i.kind !== 'mix' && (
         <Empty
           title="Playlist is empty"
           text="Use the menu beside a song to add it to a playlist."

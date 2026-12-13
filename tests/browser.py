@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory() as d:
         try:
             url = server.stdout.readline()
             assert url.startswith('http://127.0.0.1:')
-            for script in ('screens.py', 'controls.py'):
+            for script in (sys.argv[1:] or ('screens.py', 'controls.py', 'listen.py')):
                 subprocess.run([sys.executable, str(root/'tests'/script)], input=url, text=True, check=True)
         finally:
             server.terminate()

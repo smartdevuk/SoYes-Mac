@@ -1,3 +1,4 @@
+import { Speakers, useListening } from './Listening'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -59,6 +60,7 @@ const base = {
   counts: {},
   pins: [],
   presets: [],
+  scenes: [],
   marks: [],
   direct: true,
   relay: false,
@@ -326,6 +328,7 @@ function App({ loaded }) {
       k = key(i)
     if (!k || now.state !== 'PLAYING' || usingPC || !i.title || (!i.uri && !i.id?.startsWith('local_')))
       return
+    if (i.uri?.includes('/soyes-sync/')) return
     if (tracked.current !== k) {
       tracked.current = k
       remember(i)
@@ -529,6 +532,7 @@ function App({ loaded }) {
     })
   }
   function hotkeys(e) {
+    if (document.querySelector('dialog.videoSync[open]')) return
     const input = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)
     if (e.key === 'Escape') {
       if (pop) popup(null)
@@ -576,7 +580,9 @@ function App({ loaded }) {
     window.addEventListener('keydown', hotkeys)
     return () => window.removeEventListener('keydown', hotkeys)
   })
+  const listening = useListening({ prefs, ask, notify, choose, reload, poll, group, room, pending })
   const data = {
+    listening,
     go,
     back,
     route,
@@ -751,7 +757,7 @@ function App({ loaded }) {
             ) : page === 'Settings' ? (
               <LibrarySettings />
             ) : page === 'Speakers' ? (
-              <GroupDialog full />
+              <Speakers />
             ) : (
               <View />
             )}

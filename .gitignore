@@ -5,3 +5,7 @@ out/
 *.log
 .DS_Store
 __pycache__/
+
+web/lamejs.iife.js
+web/remote.js*
+web/remote.css*
