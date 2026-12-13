@@ -1,0 +1,279 @@
+.filmPage {
+  max-width: 1210px;
+  display: grid;
+  gap: 20px;
+  container-type: inline-size;
+  padding-bottom: 32px;
+}
+.filmHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+.filmHeading h1 {
+  font: 700 clamp(26px, 3cqw, 34px) var(--head);
+  letter-spacing: -0.04em;
+}
+.filmHeading .movieOutput {
+  min-width: 0;
+}
+.movieOutput {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  font-size: 14px;
+  width: max-content;
+  min-height: 38px;
+  color: var(--muted);
+}
+.movieOutput svg:first-child,
+.movieOutput:hover,
+.filmKicker,
+.tabIntro h2 svg {
+  color: var(--mint);
+}
+.movieOutput span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.movieOutput b {
+  color: var(--fg);
+}
+.movieOutput small {
+  font: 500 12px var(--mono);
+  border-left: 1px solid var(--soft);
+  padding-left: 12px;
+  white-space: nowrap;
+}
+.cinemaDrop,
+.tabSource {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: clamp(20px, 4cqw, 46px);
+  background: #10161f;
+  min-width: 0;
+}
+.cinemaDrop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3%;
+  background:
+    radial-gradient(ellipse at 76% 15%, #1647529c, transparent 65%),
+    linear-gradient(130deg, #12242c, #0d161f 90%);
+  border-color: #4adde030;
+  transition: border-color 0.2s;
+}
+.cinemaDrop.isOver {
+  border-color: var(--mint);
+  box-shadow: inset 0 0 28px #42f5cf21;
+}
+.cinemaDrop > div {
+  min-width: 0;
+}
+.filmKicker,
+.filmActions,
+.tabIntro,
+.tabIntro h2,
+.videoSearch,
+.tabInvite,
+.videoTips summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.filmKicker {
+  font: 500 12px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 15px;
+}
+.cinemaDrop h2 {
+  font: 700 clamp(25px, 4.1cqw, 45px)/1.06 var(--head);
+  letter-spacing: -0.045em;
+}
+.filmPage p {
+  font-size: clamp(14px, 1.7cqw, 16px);
+  color: #b8c6d6;
+  line-height: 1.55;
+  margin: 11px 0 0;
+}
+.cinemaDrop p {
+  max-width: 415px;
+}
+.filmActions {
+  gap: 18px;
+  margin-top: 23px;
+  flex-wrap: wrap;
+}
+.filmActions .btn.primary {
+  min-height: 46px;
+  font-size: 15px;
+  padding-inline: 18px;
+}
+.filmActions .see {
+  color: var(--fg);
+  min-height: 36px;
+}
+.filmActions .see:hover {
+  color: var(--mint);
+}
+.screenLaunch {
+  display: block;
+  flex: 0 0 40%;
+  max-width: 370px;
+  width: 40%;
+  border-radius: 16px;
+}
+.screenArt {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 15px 22px #0004);
+  transition: filter 0.2s;
+}
+.screenLaunch:hover .screenArt {
+  filter: drop-shadow(0 15px 22px #0004) brightness(1.17);
+}
+.tabIntro {
+  justify-content: space-between;
+  gap: 24px;
+}
+.tabIntro > div {
+  max-width: 630px;
+}
+.tabIntro h2 {
+  font-size: 22px;
+  font-family: var(--head);
+  letter-spacing: -0.02em;
+}
+.tabIntro small {
+  font: 500 11px var(--mono);
+  border-radius: 5px;
+  color: var(--mint);
+  background: #42f5cf12;
+  padding: 4px 7px;
+}
+.tabIntro .btn,
+.videoSearch .btn {
+  flex-shrink: 0;
+  min-height: 42px;
+}
+.videoSearch {
+  margin-top: 20px;
+  position: relative;
+  gap: 9px;
+}
+.videoSearch > svg {
+  position: absolute;
+  left: 14px;
+  top: 13px;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+.filmPage .videoSearch input[type='search'] {
+  padding-left: 43px;
+  height: 44px;
+  border-radius: 11px;
+  min-width: 0;
+}
+.tabInvite {
+  padding: 13px 0;
+  margin-top: 10px;
+  gap: 8px;
+  color: var(--mint);
+  font-size: 13px;
+}
+.tabInvite span {
+  flex: 1;
+}
+.tabInvite button {
+  flex-shrink: 0;
+}
+.filmPage .videoFine {
+  font-size: 12px;
+  color: var(--muted);
+}
+.videoTips {
+  background: var(--faint);
+  border-radius: 13px;
+  padding: 16px 22px;
+  min-width: 0;
+}
+.videoTips summary {
+  cursor: pointer;
+  justify-content: space-between;
+  color: #c7d3e4;
+  font-weight: 600;
+}
+.videoTips summary::-webkit-details-marker {
+  display: none;
+}
+.videoTips[open] svg {
+  transform: rotate(180deg);
+}
+.videoTips kbd {
+  color: var(--fg);
+}
+@media (max-height: 820px) {
+  .filmPage {
+    gap: 15px;
+  }
+  .cinemaDrop,
+  .tabSource {
+    padding-block: 22px;
+  }
+  .filmActions {
+    margin-top: 18px;
+  }
+  .screenLaunch {
+    max-width: 275px;
+  }
+  .filmKicker {
+    margin-bottom: 12px;
+  }
+}
+@container (max-width: 720px) {
+  .screenLaunch {
+    width: 33%;
+    flex-basis: 33%;
+  }
+  .tabIntro {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 15px;
+  }
+  .filmActions {
+    gap: 8px 14px;
+  }
+  .cinemaDrop,
+  .tabSource {
+    padding: 21px;
+  }
+}
+@container (max-width: 520px) {
+  .screenLaunch {
+    display: none;
+  }
+  .videoSearch {
+    flex-wrap: wrap;
+  }
+  .filmPage .videoSearch input[type='search'] {
+    flex-basis: 100%;
+  }
+  .movieOutput small {
+    display: none;
+  }
+  .tabInvite {
+    flex-wrap: wrap;
+  }
+  .tabInvite span {
+    flex-basis: 80%;
+  }
+}

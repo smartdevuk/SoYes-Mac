@@ -1,6 +1,6 @@
 # Listening with SoYes on Mac
 
-Download the [universal Mac installer](https://github.com/smartdevuk/SoYes-Mac/raw/refs/heads/main/downloads/SoYes-0.2.0-mac-universal.pkg) on macOS 13 or later. Both Intel and Apple Silicon are included. Close any existing copy before installing an update.
+Download the [universal Mac installer](https://github.com/smartdevuk/SoYes-Mac/raw/refs/heads/main/downloads/SoYes-0.2.1-mac-universal.pkg) on macOS 13 or later. Both Intel and Apple Silicon are included. Close any existing copy before installing an update.
 
 This preview has an ad-hoc app signature, an unsigned installer and no notarization. macOS may block it. Review [Apple’s instructions on opening software safely](https://support.apple.com/en-gb/102445) before deciding whether to proceed. You can also [build locally](BUILD.md). The package places SoYes.app in Applications without adding startup items or running install scripts.
 
@@ -48,12 +48,32 @@ The **Sharing** indicator in the top bar takes you back to this session. **End s
 
 ## Video sync
 
-1. Choose the speakers and check their volume. Open **Speakers → Rooms → Sync a local video** and choose a file this computer can play. Try a local MP4 with H.264 video and stereo AAC sound. Codec and Web Audio support depend on the desktop webview. Protected video and other apps’ playback are outside this feature.
-2. **Connect soundtrack** replaces the group’s current source with a temporary MP3 stream. Only the chosen file’s audio goes to the speaker. The picture stays on this computer. Keep the window open. No microphone, screen recording or external encoder is required.
-3. When the player connects, choose **Measure**. Tap **I hear it** at the first sound of each of three double notes. The middle tap time, less a rough 180 ms reaction allowance, gives a starting estimate. Inconsistent taps prompt a retry. Choose **Check timing** to compare the first note with a pulse on the screen. If the button lights up first, choose **Later**. If you hear the note first, choose **Earlier**. Repeat until they line up.
-4. Apply the result and press **Play**. If the picture arrives first, raise the picture delay. If sound arrives first, lower it. The slider adjusts in 10 ms steps between 0 and 8 seconds. Arrow buttons nudge it by 50 ms. This computer remembers the setting for the main room.
+1. Select your rooms and check their volume. Open **Video** in the sidebar and choose **Try the 20s clip**, drop in a local file or use **Command+O**. Try H.264 MP4 with stereo AAC. Format support depends on the system decoder.
+2. **Connect soundtrack** replaces the group’s current source with a temporary MP3 stream. Only sound goes to the speakers. The picture stays on this computer. Keep SoYes open.
+3. Choose **Measure**. Tap **I hear it** at the first note of each of three double chimes. SoYes uses the middle tap time, allowing about 180 ms for reaction. Choose **Check timing** to compare the first note with a flash. If you see the flash first, choose **Later**. If you hear the note first, choose **Earlier**.
+4. Apply the result and press **Play**. In the test clip the chime should coincide with the dot crossing the centre. Set the delay in 10 ms steps from 0 to 8 seconds or use the 50 ms buttons. SoYes remembers this setting for the main room.
 
-Sonos buffers live audio. Video sync delays the picture to follow it. A pause or seek can take the same time to reach the screen. Recheck after regrouping or a network change. Closing the player ends the local relay and checks the current source before asking Sonos to stop. The previous source does not automatically resume.
+Drag the timeline to preview a frame. Release once to jump. The picture holds at the new position while sound already in the speaker buffer finishes. A pause also takes time to reach the speakers. Recheck after regrouping or changing networks. Closing the player ends the temporary stream. The previous source does not resume automatically.
+
+| Control | Action |
+| --- | --- |
+| Double-click or **F** | Enter or leave full screen |
+| **Esc** | Leave full screen, then close the player |
+| **J** / **L** or left / right | Skip 10 seconds. Hold Shift to skip one minute |
+| **K** or click the picture | Play or pause |
+| **0** to **9** | Jump to the start or a tenth of the film |
+| **M** | Mute or unmute the selected rooms |
+| **C** | Load a local UTF-8 SRT or WebVTT subtitle file, then toggle it |
+
+### Watch a browser tab (beta)
+
+1. On the **Video** page, enter a YouTube search or paste a video link. This opens YouTube in your default browser. You can also start with an ordinary video tab in Chrome or Edge. Pause the source while you connect.
+2. Choose **Open tab player**. If the default browser is unsupported, use **Copy link** and paste it into desktop Chrome or Edge on this computer. The private link works once for five minutes.
+3. Choose **a single tab** and turn on **Share tab audio**. Connecting replaces the selected rooms’ playback. Once the player says **Live**, press play in the original tab and return to the SoYes browser player. Control the source in its own tab.
+4. Adjust the picture by up to **3 seconds** in the tab player. The starting value comes from the main room, capped at three seconds. The browser adds some processing time. If you see an action first, increase the delay. If you hear it first, reduce it.
+5. Choose **Stop sharing** in the player or in SoYes. Closing SoYes also closes the relay.
+
+The browser asks for access to a tab you choose. It processes the picture in a short rolling memory buffer and sends only the soundtrack to Sonos via this computer. No microphone or recording file is needed. Search terms go to YouTube when you open a search. The original site runs in the browser with its own controls and account settings. Share only content you have permission to use. Protected media, some browsers and rooms with longer delays may not work. Keep the player tab in front while watching.
 
 ## Music and audiobooks
 

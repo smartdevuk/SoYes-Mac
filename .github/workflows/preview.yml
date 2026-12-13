@@ -58,5 +58,5 @@ jobs:
           retention-days: 7
           path: |
             downloads/SHA256SUMS
-            downloads/SoYes-0.2.0-mac-universal.pkg
+            downloads/SoYes-0.2.1-mac-universal.pkg
             NOTICES.txt

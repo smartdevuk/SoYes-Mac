@@ -23,11 +23,13 @@ typedef NSInteger WKNavigationActionPolicy;
 enum { NSApplicationActivationPolicyRegular = 0, NSBackingStoreBuffered = 2,
        NSWindowStyleMaskTitled = 1, NSWindowStyleMaskClosable = 2,
        NSWindowStyleMaskMiniaturizable = 4, NSWindowStyleMaskResizable = 8,
+       NSWindowStyleMaskFullScreen = 1 << 14,
        NSUTF8StringEncoding = 4, NSModalResponseOK = 1,
        WKNavigationActionPolicyCancel = 0, WKNavigationActionPolicyAllow = 1,
        WKAudiovisualMediaTypeNone = 0 };
 @class NSString, NSURL, NSData, NSError, NSCharacterSet, NSNotification, WKNavigation, WKOpenPanelParameters;
 @protocol NSApplicationDelegate @end
+@protocol NSWindowDelegate @end
 @protocol WKUIDelegate @end
 @protocol WKNavigationDelegate @end
 @protocol WKScriptMessageHandler @end
@@ -166,6 +168,9 @@ extern NSString *const NSAppearanceNameDarkAqua;
 + (instancetype)labelWithString:(NSString *)value;
 @end
 @interface NSWindow : NSObject
+@property (assign) id<NSWindowDelegate> delegate;
+@property (readonly) NSUInteger styleMask;
+- (void)toggleFullScreen:(id)sender;
 - (instancetype)initWithContentRect:(NSRect)frame styleMask:(NSUInteger)style backing:(NSUInteger)type defer:(BOOL)flag;
 @property (copy) NSString *title;
 @property BOOL releasedWhenClosed;

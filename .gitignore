@@ -9,3 +9,6 @@ __pycache__/
 web/lamejs.iife.js
 web/remote.js*
 web/remote.css*
+web/timing.mp4
+web/watch.js*
+web/watch.css*

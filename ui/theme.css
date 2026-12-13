@@ -1786,7 +1786,7 @@ footer {
     min-height: 40px;
   }
   .nav nav button:nth-of-type(4),
-  .nav nav button:nth-of-type(9) {
+  .nav nav button:nth-of-type(10) {
     margin-top: 18px;
   }
   .rail {
@@ -1943,7 +1943,7 @@ footer {
     margin: 0;
   }
 }
-@media (max-height: 700px) {
+@media (max-height: 770px) {
   .nav .stats {
     display: none;
   }
@@ -1959,10 +1959,16 @@ footer {
     display: none;
   }
   .nav nav button:nth-of-type(4),
-  .nav nav button:nth-of-type(9) {
+  .nav nav button:nth-of-type(10) {
     margin-top: 5px;
   }
   .nav button {
     height: 29px;
   }
+}
+
+@media (min-height: 814px) and (max-height: 1199px) {
+  .nav nav { margin-top: 7px; }
+  .nav .eyebrow { margin: 12px 13px 7px; }
+  .nav button { height: clamp(34px, calc(6vh - 16px), 48px); margin-bottom: 1px; }
 }

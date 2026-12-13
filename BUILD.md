@@ -63,3 +63,10 @@ SOYES_VIDEO="$PWD/out/sample.mp4" python3 tests/browser.py film.py
 ```
 
 The video test uses generated sound and a simulated receiver. It checks the encoded notes, silence and soundtrack, calibration, pause, seek and cleanup. FFmpeg is used in this test, and the application uses its own [replaceable encoder](third_party/README.md). Physical speaker latency depends on the household.
+
+
+### Video player regression checks
+
+Run `tests/browser.py player.py` with the same Python environment as `film.py` for the built-in clip, single seek on release, room volume, subtitles, fullscreen frame checks and the tab-player controls. The source and speaker endpoints are simulated.
+
+For a real encoder and decoder test, set `SOYES_WATCH_BROWSER` to the path to Python with Playwright, set `CHROME_BIN` to Chrome and make FFmpeg available. Run `go test -run TestWatch -v -count=1 .` in the repository root. Add `SOYES_TEST_CHROME_TAB=1` to share a generated clock and tone between two isolated headless Chrome tabs. This test measures picture delay, decodes the MP3 and verifies shutdown.

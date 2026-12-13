@@ -35,7 +35,7 @@ def licenses():
         module = Path(subprocess.check_output(['go', 'list', '-m', '-f', '{{.Dir}}', dep], text=True).strip())
         path = next(p for p in (module/'LICENSE', module/'UNLICENSE', module/'LICENSE.txt',module/'LICENSE.md') if p.exists())
         data += notice(dep, path)
-    for dep in ['react','react-dom','scheduler','qrcode.react','lucide-react','@fontsource-variable/inter',
+    for dep in ['react','react-dom','scheduler','qrcode.react','lucide-react','media-captions','@fontsource-variable/inter',
                 '@fontsource-variable/space-grotesk','@fontsource/ibm-plex-mono']:
         data += notice(dep, Path('node_modules')/dep/'LICENSE')
     data += '\n\nQR Code generator library (TypeScript)\nCopyright (c) Project Nayuki. MIT licence as reproduced above.\n'

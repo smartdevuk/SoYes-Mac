@@ -1,9 +1,17 @@
-// Read the same timeline the buffered speaker should be playing. A seek
-// or a pause on the input becomes visible only when its sound is due.
+// Hold a new seek target immediately, then follow the buffered speaker's
+// timeline as the corresponding audio starts or pauses.
 export class PictureClock {
   samples = new Array(512)
   index = 0
   count = 0
+  anchor = 0
+
+  // After a deliberate jump there are no valid samples before the new
+  // cursor. Show that frame until its soundtrack reaches the speakers.
+  reset(seconds = 0) {
+    this.index = this.count = 0
+    this.anchor = seconds
+  }
 
   push(tick, seconds, playing) {
     this.samples[this.index] = { tick, seconds, playing }
@@ -23,9 +31,14 @@ export class PictureClock {
         }
       }
     }
-    return { seconds: 0, playing: false }
+    return { seconds: this.anchor, playing: false }
   }
 }
+
+export const destination = (seconds, duration) =>
+  Number.isFinite(seconds) && Number.isFinite(duration)
+    ? Math.max(0, Math.min(duration - 0.05, seconds))
+    : 0
 
 export const clampDelay = (n) =>
   Number.isFinite(n) ? Math.min(8000, Math.max(0, Math.round(n / 10) * 10)) : 1800

@@ -1,0 +1,65 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { PictureClock, destination } from '../ui/picture.mjs'
+import { TabFrames, tabConstraints, tabDelay, validateTab } from '../ui/tabFrames.mjs'
+
+test('a seek paints its target now, then plays at speaker time without a stale frame', () => {
+  const c = new PictureClock()
+  c.push(1010, 111, true)
+  c.reset(24)
+  assert.deepEqual(c.at(3090, 1700), { seconds: 24, playing: false })
+  c.push(3100, 24, true)
+  assert.deepEqual(c.at(4799, 1700), { seconds: 24, playing: false })
+  assert.deepEqual(c.at(4805, 1700), { seconds: 24.005, playing: true })
+  c.reset(75)
+  c.reset(0)
+  assert.deepEqual(c.at(7000, 3000), { seconds: 0, playing: false })
+  assert.equal(destination(100, 60), 59.95)
+  assert.equal(destination(-20, 68), 0)
+  assert.equal(destination(Infinity, 68), 0)
+  assert.equal(destination(20, NaN), 0)
+})
+
+test('only a single browser tab with audio can be used', () => {
+  assert.equal(tabConstraints.selfBrowserSurface, 'exclude')
+  assert.equal(tabConstraints.surfaceSwitching, 'exclude')
+  assert.equal(tabConstraints.systemAudio, 'exclude')
+  assert.ok(tabConstraints.audio.suppressLocalAudioPlayback)
+  const make = (kind, audio) => ({
+    getVideoTracks: () => [{ getSettings: () => ({ displaySurface: kind }) }],
+    getAudioTracks: () => (audio ? [{}] : []),
+  })
+  for (const kind of ['window', 'monitor', undefined])
+    assert.throws(() => validateTab(make(kind, true)), /single browser tab/)
+  assert.throws(() => validateTab(make('browser', false)), /Share tab audio/)
+  assert.ok(validateTab(make('browser', true)))
+})
+
+test('tab timing is capped, and an overloaded video queue discards stale data', () => {
+  assert.equal(tabDelay(-10), 0)
+  assert.equal(tabDelay(1332), 1330)
+  assert.equal(tabDelay(3010), 3000)
+  assert.equal(tabDelay(8000), 3000)
+  assert.equal(tabDelay(NaN), 1800)
+  const canvas = { getContext: () => ({}), width: 800, height: 600 }
+  const frames = new TabFrames(canvas, () => assert.fail('unexpected error'))
+  const chunk = (size, age = 0) => ({
+    timestamp: (performance.now() - age) * 1000,
+    byteLength: size,
+    type: 'key',
+  })
+  frames.setDelay(8000)
+  assert.equal(frames.delay, 3000)
+  frames.enqueue(chunk(1024))
+  frames.enqueue(chunk(12 * 1024 * 1024))
+  assert.equal(frames.queue.length, 0)
+  assert.equal(frames.bytes, 0)
+  frames.enqueue(chunk(1024, 3800))
+  assert.equal(frames.queue.length, 0)
+  assert.ok(frames.needKey)
+  frames.enqueue(chunk(1024))
+  frames.close()
+  frames.close()
+  assert.equal(frames.bytes, 0)
+  assert.equal(canvas.width, 1)
+})

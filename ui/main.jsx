@@ -1,8 +1,11 @@
+import { VideoHub, openVideo } from './Video'
+import VideoPage from './VideoPage'
 import { Speakers, useListening, ListeningStatus } from './Listening'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Home,
+  Film,
   Heart,
   ListMusic,
   Radio,
@@ -73,6 +76,7 @@ const pages = [
   ['Recently played', History],
   ['Favourites', Heart],
   ['Music', Music2],
+  ['Video', Film],
   ['Podcasts', Podcast],
   ['Audiobooks', BookHeadphones],
   ['Radio', Radio],
@@ -550,6 +554,11 @@ function App({ loaded }) {
       search.current.select()
       return
     }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') {
+      e.preventDefault()
+      if (!e.repeat) openVideo()
+      return
+    }
     if (input || e.ctrlKey || e.metaKey) return
     const k = e.key.toLowerCase()
     if (e.altKey && k === 'arrowleft') {
@@ -737,7 +746,7 @@ function App({ loaded }) {
         </header>
         <main ref={center}>
           <div className="pageBody" key={nav.n + '_' + page + (page === 'Queue' ? selected : '')}>
-            {!['Home', 'Search'].includes(page) && (
+            {!['Home', 'Search', 'Video'].includes(page) && (
               <div className="line pagetitle">
                 {route.item && (
                   <Icon title="Go back" onClick={() => back()}>
@@ -761,6 +770,8 @@ function App({ loaded }) {
               <QueuePage />
             ) : page === 'Settings' ? (
               <LibrarySettings />
+            ) : page === 'Video' ? (
+              <VideoPage />
             ) : page === 'Speakers' ? (
               <Speakers />
             ) : (
@@ -768,6 +779,7 @@ function App({ loaded }) {
             )}
           </div>
         </main>
+        <VideoHub />
         <RoomRail />
         <Player />
         {modal && <Modal key={modal.type + ':' + modal.title} m={modal} />}
@@ -887,6 +899,7 @@ function Modal({ m }) {
         ) : (
           [
             ['⌘ K', 'Search everything'],
+            ['⌘ O', 'Open a video'],
             ['Space', 'Play or pause'],
             ['← / →', 'Skip 15 seconds'],
             ['Shift ← / →', 'Previous or next track'],

@@ -1,7 +1,22 @@
 import React, { useRef, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Film, AudioLines, Play, Pause, Maximize, X, ArrowLeft, ArrowRight } from 'lucide-react'
-import { call, useApp, time } from './shared'
+import {
+  Film,
+  AudioLines,
+  Play,
+  Pause,
+  X,
+  ArrowLeft,
+  ArrowRight,
+  RotateCcw,
+  RotateCw,
+  Speaker,
+  Scan,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
+import { Timeline, useCinemaScreen, useSubtitles } from './FilmControls'
+import { call, useApp, time, Range } from './shared'
 import { Movie } from './movie.mjs'
 import { clampDelay, estimate } from './picture.mjs'
 import './Video.css'
@@ -141,9 +156,10 @@ function Delay({ movie, accept, done }) {
 }
 
 function Player({ file, room, group, done }) {
-  const { prefs, patch } = useApp()
+  const { prefs, patch, now, send, room: currentRoom, group: currentGroup } = useApp()
   const ref = useRef(),
     screen = useRef(),
+    stage = useRef(),
     movie = useRef()
   const [length, duration] = useState(0),
     [started, launch] = useState(false),
@@ -151,24 +167,48 @@ function Player({ file, room, group, done }) {
     [status, report] = useState({})
   const [measure, test] = useState(false),
     [draft, change] = useState(),
-    [clean, hide] = useState(false)
+    [clean, hide] = useState(false),
+    [hint, say] = useState(''),
+    [fill, crop] = useState(false)
   const [delay, update] = useState(() => clampDelay(prefs.pictureDelay?.[room.coordinator]))
-  const drag = useRef(false),
-    timer = useRef(),
-    loading = useRef()
+  const timer = useRef(),
+    loading = useRef(),
+    notice = useRef(),
+    tap = useRef()
+  const busy = useRef(false)
+  function message(text) {
+    clearTimeout(notice.current)
+    say(text)
+    notice.current = setTimeout(() => say(''), 3500)
+  }
+  const cinema = useCinemaScreen(stage, message)
+  const captions = useSubtitles(screen, message)
+  const sameRoom =
+    currentRoom?.id === room.id &&
+    currentGroup.length === group.length &&
+    group.every((r) => currentGroup.some((c) => c.id === r.id))
+  const hasVolume = status.ready && sameRoom && Number.isFinite(now?.volume) && now.volume >= 0
+  async function volume(action, value) {
+    if (!hasVolume) return
+    try {
+      await send(action, { id: room.id, group: group.length > 1, value })
+    } catch (e) {
+      message(e.message || 'Check the room connection.')
+    }
+  }
   useEffect(() => {
     const d = ref.current,
       video = screen.current
     d.showModal()
     const url = URL.createObjectURL(file)
     video.muted = true
-    loading.current = setTimeout(() => {
-      fail('The video did not finish opening. Try a shorter local MP4 with H.264 video and stereo AAC sound.')
-    }, 15000)
+    loading.current = setTimeout(
+      () => fail('The video did not finish opening. Try an MP4 with H.264 video and stereo AAC sound.'),
+      15000,
+    )
     video.src = url
     return () => {
-      clearTimeout(timer.current)
-      clearTimeout(loading.current)
+      for (const h of [timer, loading, notice, tap]) clearTimeout(h.current)
       movie.current?.close()
       video.removeAttribute('src')
       video.load()
@@ -183,26 +223,23 @@ function Player({ file, room, group, done }) {
     warn(message || 'This video could not be played. Try MP4 with stereo AAC.')
   }
   function inspect(e) {
-    // On some WebKit builds track lists and picture dimensions do not
-    // settle in the same event. Recheck once the first frame is available.
     const v = e.currentTarget
     if (v.videoWidth && Number.isFinite(v.duration) && v.duration > 0 && v.audioTracks?.length !== 0) {
       clearTimeout(loading.current)
       duration(v.duration)
-      return
+    } else if (e.type === 'canplay') {
+      clearTimeout(loading.current)
+      loading.current = setTimeout(() => {
+        if (!v.videoWidth || !Number.isFinite(v.duration) || v.duration <= 0)
+          fail('Choose a video with a picture and a known length.')
+        else if (v.audioTracks?.length === 0)
+          fail('No playable soundtrack found. Try an MP4 with stereo AAC sound.')
+        else duration(v.duration)
+      }, 650)
     }
-    if (e.type !== 'canplay') return
-    clearTimeout(loading.current)
-    loading.current = setTimeout(() => {
-      if (!v.videoWidth || !Number.isFinite(v.duration) || v.duration <= 0)
-        fail('Choose a video with a picture and a known length.')
-      else if (v.audioTracks?.length === 0)
-        fail('No playable soundtrack found. Try an MP4 with stereo AAC sound.')
-      else duration(v.duration)
-    }, 650)
   }
   function connect() {
-    if (started || !length) return
+    if (started || !length || movie.current) return
     launch(true)
     const m = new Movie(
       screen.current,
@@ -225,231 +262,339 @@ function Player({ file, room, group, done }) {
   function tools() {
     clearTimeout(timer.current)
     hide(false)
-    if (status.playing && status.moving && !measure) timer.current = setTimeout(() => hide(true), 3500)
+    if (status.playing && status.moving && !measure && draft === undefined && !busy.current)
+      timer.current = setTimeout(() => hide(true), 3300)
   }
   useEffect(() => {
     tools()
-  }, [status.playing, status.moving, measure])
-  const summary = !status.connected
-    ? 'Connecting to Sonos…'
-    : !status.ready
-      ? 'Filling the speaker buffer…'
-      : status.playing && !status.moving
-        ? 'Waiting for sound…'
-        : !status.playing && status.moving
-          ? 'Pausing after buffered audio…'
-          : group.map((r) => r.name).join(' + ')
-  const showClean = clean && status.playing && status.moving && !measure && !error
+  }, [status.playing, status.moving, measure, draft != null, cinema.full])
+  function escape() {
+    if (measure) test(false)
+    else if (cinema.full) cinema.toggle()
+    else done()
+  }
+  function keydown(e) {
+    tools()
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      if (!e.repeat) escape()
+      return
+    }
+    if (measure || error || e.altKey || e.ctrlKey || e.metaKey) return
+    const k = e.key.toLowerCase()
+    if (k === 'f' || e.key === 'F11') {
+      e.preventDefault()
+      if (!e.repeat) cinema.toggle()
+      return
+    }
+    if (!status.ready || draft != null) return
+    const m = movie.current
+    if (
+      e.target.tagName === 'INPUT' &&
+      e.target.getAttribute('aria-label') !== 'Video position' &&
+      k.startsWith('arrow')
+    )
+      return
+    if (k === ' ' || k === 'k' || e.code === 'MediaPlayPause') {
+      // Space still activates a button reached using keyboard navigation.
+      if (
+        k === ' ' &&
+        e.target.tagName === 'BUTTON' &&
+        e.target.matches(':focus-visible') &&
+        e.target !== e.target.closest('.moviePlay')
+      )
+        return
+      e.preventDefault()
+      if (!e.repeat) m.toggle()
+    } else if (['arrowleft', 'arrowright', 'j', 'l'].includes(k)) {
+      e.preventDefault()
+      m.skip((k === 'arrowright' || k === 'l' ? 1 : -1) * (e.shiftKey ? 60 : 10))
+    } else if (/^[0-9]$/.test(k)) {
+      e.preventDefault()
+      m.seek((length * Number(k)) / 10)
+    } else if (k === 'c' && !e.repeat) {
+      e.preventDefault()
+      captions.toggle()
+    } else if (k === 'm' && !e.repeat && hasVolume) {
+      e.preventDefault()
+      volume('mute', !now.mute)
+    }
+  }
+  const names = group.map((r) => r.name).join(' + ')
+  const summary =
+    draft != null
+      ? 'Release to jump'
+      : !status.connected
+        ? 'Connecting to Sonos…'
+        : !status.ready
+          ? 'Filling the speaker buffer…'
+          : status.seeking
+            ? 'Finding frame…'
+            : status.playing && !status.moving
+              ? 'Waiting for sound…'
+              : !status.playing && status.moving
+                ? 'Playing buffered audio…'
+                : names
+  const showClean = clean && status.playing && status.moving && !measure && !error && draft == null
+  const m = movie.current
   return (
     <dialog
       className={'videoSync' + (showClean ? ' clean' : '')}
       ref={ref}
+      aria-label="Video player"
       onCancel={(e) => {
         e.preventDefault()
-        if (measure) test(false)
-        else done()
+        escape()
       }}
-      onKeyDown={(e) => {
-        tools()
-        if (!status.ready || measure || error || ['INPUT', 'BUTTON'].includes(e.target.tagName)) return
-        if (e.key === ' ') {
-          e.preventDefault()
-          movie.current.toggle()
-        }
-        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft')
-          movie.current.seek(movie.current.sound.currentTime + (e.key === 'ArrowRight' ? 10 : -10))
-      }}
+      onKeyDown={keydown}
       onPointerMove={tools}
       onFocusCapture={tools}
+      onPointerUp={() => {
+        busy.current = false
+        tools()
+      }}
+      onPointerCancel={() => {
+        busy.current = false
+        tools()
+      }}
     >
-      <video
-        playsInline
-        muted
-        ref={screen}
-        preload="auto"
-        onLoadedMetadata={inspect}
-        onLoadedData={inspect}
-        onCanPlay={inspect}
-        onError={() => {
-          if (screen.current?.getAttribute('src')) fail('This desktop player cannot decode the video. Try a local H.264 MP4 with stereo AAC.')
-        }}
-        onClick={() => {
-          if (!measure) hide(!clean)
-        }}
-      />
-      <div className="movieTitle line">
-        <Film />
-        <b>{file.name}</b>
-        <span className="space" />
-        {document.fullscreenEnabled && (
-          <button
-            className="icon"
-            title="Full screen"
-            onClick={async () => {
-              try {
-                if (document.fullscreenElement) await document.exitFullscreen()
-                else await ref.current.parentElement.requestFullscreen()
-              } catch {}
+      <div ref={stage} className="movieStage" tabIndex={-1}>
+        <video
+          playsInline
+          muted
+          ref={screen}
+          preload="auto"
+          style={{ objectFit: fill ? 'cover' : 'contain' }}
+          onLoadedMetadata={inspect}
+          onLoadedData={inspect}
+          onCanPlay={inspect}
+          onError={() => {
+            if (screen.current?.getAttribute('src'))
+              fail('This desktop player cannot decode the video. Try a local H.264 MP4 with stereo AAC.')
+          }}
+          onDoubleClick={() => {
+            clearTimeout(tap.current)
+            if (!measure && !error) cinema.toggle()
+          }}
+          onClick={(e) => {
+            if (measure || error) return
+            tools()
+            clearTimeout(tap.current)
+            if (e.detail === 1 && status.ready) {
+              stage.current.focus({ preventScroll: true })
+              tap.current = setTimeout(() => movie.current?.toggle(), 260)
+            }
+          }}
+        />
+        {captions.line && (
+          <div className="movieCaptions">
+            <span>{captions.line}</span>
+          </div>
+        )}
+        <div className="movieTitle line">
+          <Film />
+          <b dir="auto">{file.name}</b>
+          <span className="space" />
+          {draft != null && <span className="moveHint">{time(draft)}</span>}
+          {(!started || measure || error) && cinema.button}
+          <button className="icon" aria-label="Close video" title="Close video" onClick={done}>
+            <X />
+          </button>
+        </div>
+        {hint && (
+          <div className="movieHint" role="status">
+            {hint}
+          </div>
+        )}
+        {error ? (
+          <div className="cue">
+            <h2>Video</h2>
+            <p role="alert">{error}</p>
+            <button className="btn primary" onClick={done}>
+              Close
+            </button>
+          </div>
+        ) : !started ? (
+          <div className="cue">
+            <Film />
+            <h2>Sound on {names}</h2>
+            <p>
+              SoYes will replace playback in these rooms. Only the soundtrack goes to Sonos. Keep this
+              window open.
+            </p>
+            <button className="btn primary" disabled={!length} onClick={connect}>
+              {length ? 'Connect soundtrack' : 'Opening video…'}
+            </button>
+            <button className="see" onClick={done}>
+              Cancel
+            </button>
+          </div>
+        ) : measure ? (
+          <Delay movie={m} accept={adjust} done={() => test(false)} />
+        ) : (
+          <div
+            className="movieControls"
+            onPointerDown={() => {
+              busy.current = true
+              clearTimeout(timer.current)
             }}
           >
-            <Maximize />
-          </button>
-        )}
-        <button className="icon" aria-label="Close video" title="Close video" onClick={done}>
-          <X />
-        </button>
-      </div>
-      {error ? (
-        <div className="cue">
-          <h2>Video sync</h2>
-          <p role="alert">{error}</p>
-          <button className="btn primary" onClick={done}>
-            Close
-          </button>
-        </div>
-      ) : !started ? (
-        <div className="cue">
-          <Film />
-          <h2>Sound on {group.map((r) => r.name).join(' + ')}</h2>
-          <p>
-            SoYes will replace playback in these rooms. The video stays here. Only its soundtrack goes to
-            Sonos. Keep this window open.
-          </p>
-          <button className="btn primary" disabled={!length} onClick={connect}>
-            {length ? 'Connect soundtrack' : 'Opening video…'}
-          </button>
-          <button className="see" onClick={done}>
-            Cancel
-          </button>
-        </div>
-      ) : measure ? (
-        <Delay movie={movie.current} accept={adjust} done={() => test(false)} />
-      ) : (
-        <div className="movieControls" onPointerDown={() => clearTimeout(timer.current)}>
-          <div className="line">
-            <button
-              className="btn primary"
-              disabled={!status.ready}
-              onClick={() => movie.current.toggle()}
-            >
-              {status.playing ? (
-                <>
-                  <Pause />
-                  Pause
-                </>
-              ) : (
-                <>
-                  <Play />
-                  {status.ended ? 'Replay' : 'Play'}
-                </>
-              )}
-            </button>
-            <span>{time(draft ?? status.position ?? 0)}</span>
-            <input
-              type="range"
-              aria-label="Video position"
-              disabled={!status.ready}
-              min="0"
-              max={length}
-              step=".1"
-              value={draft ?? status.position ?? 0}
-              onKeyDown={(e) => {
-                const m = movie.current
-                const next = {
-                  Home: 0,
-                  End: length,
-                  ArrowLeft: m.sound.currentTime - 5,
-                  ArrowRight: m.sound.currentTime + 5,
-                }[e.key]
-                if (next !== undefined) {
-                  e.preventDefault()
-                  m.seek(next)
-                }
-              }}
-              onPointerDown={(e) => {
-                drag.current = true
-                e.currentTarget.setPointerCapture(e.pointerId)
-              }}
-              onChange={(e) => {
-                const n = +e.target.value
-                if (drag.current) change(n)
-                else movie.current.seek(n)
-              }}
-              onPointerUp={(e) => {
-                drag.current = false
-                movie.current.seek(+e.currentTarget.value)
-                change()
-              }}
-              onPointerCancel={() => {
-                drag.current = false
-                change()
-              }}
+            <Timeline
+              length={length}
+              position={status.position ?? 0}
+              ready={!!status.ready}
+              movie={m}
+              drag={draft}
+              onDrag={change}
+              touch={tools}
             />
-            <span>{time(length)}</span>
+            <div className="line transportRow">
+              <button
+                className="icon skip"
+                aria-label="Back 10 seconds"
+                title="Back 10 seconds (J)"
+                disabled={!status.ready}
+                onClick={() => m.skip(-10)}
+              >
+                <RotateCcw />
+                <span>10</span>
+              </button>
+              <button
+                className="btn primary moviePlay"
+                disabled={!status.ready}
+                onClick={() => m.toggle()}
+                title="Play or pause (K)"
+              >
+                {status.playing ? (
+                  <>
+                    <Pause />
+                    Pause
+                  </>
+                ) : (
+                  <>
+                    <Play />
+                    {status.ended ? 'Replay' : 'Play'}
+                  </>
+                )}
+              </button>
+              <button
+                className="icon skip"
+                aria-label="Forward 10 seconds"
+                title="Forward 10 seconds (L)"
+                disabled={!status.ready}
+                onClick={() => m.skip(10)}
+              >
+                <RotateCw />
+                <span>10</span>
+              </button>
+              <small className="filmStatus">
+                <Speaker />
+                {summary}
+              </small>
+              <span className="space" />
+              {hasVolume && (
+                <div className="movieVolume">
+                  <button
+                    className="icon"
+                    aria-label={(now.mute ? 'Unmute' : 'Mute') + ' video rooms'}
+                    title={(now.mute ? 'Unmute' : 'Mute') + ' ' + names + ' (M)'}
+                    onClick={() => volume('mute', !now.mute)}
+                  >
+                    {now.mute ? <VolumeX /> : <Volume2 />}
+                  </button>
+                  <Range
+                    label="Video room volume"
+                    value={now.volume}
+                    onChange={(n) => volume('volume', n)}
+                  />
+                </div>
+              )}
+              {captions.button}
+              <button
+                className="icon"
+                title={fill ? 'Fit to screen' : 'Fill screen'}
+                aria-label={fill ? 'Fit video' : 'Fill screen'}
+                aria-pressed={fill}
+                onClick={() => crop((x) => !x)}
+              >
+                <Scan />
+              </button>
+              {cinema.button}
+            </div>
+            <div className="line syncAdjust">
+              <button className="btn" disabled={!status.ready} onClick={() => test(true)}>
+                <AudioLines /> Measure
+              </button>
+              <span className="syncTip">
+                Picture first? Increase the delay. Sound first? Decrease it.
+              </span>
+              <span className="space" />
+              <button
+                className="icon"
+                disabled={!delay}
+                aria-label="Picture 50 ms earlier"
+                title="Picture 50 ms earlier"
+                onClick={() => adjust(delay - 50)}
+              >
+                <ArrowLeft />
+              </button>
+              <label>
+                Picture +{delay} ms
+                <input
+                  type="range"
+                  aria-label="Picture delay in milliseconds"
+                  min="0"
+                  step="10"
+                  max="8000"
+                  value={delay}
+                  onChange={(e) => adjust(+e.target.value, false)}
+                  onBlur={(e) => adjust(+e.target.value)}
+                  onPointerUp={(e) => adjust(+e.target.value)}
+                  onKeyUp={(e) => adjust(+e.target.value)}
+                />
+              </label>
+              <button
+                className="icon"
+                disabled={delay === 8000}
+                aria-label="Picture 50 ms later"
+                title="Picture 50 ms later"
+                onClick={() => adjust(delay + 50)}
+              >
+                <ArrowRight />
+              </button>
+            </div>
           </div>
-          <div className="line syncAdjust">
-            <small>{summary}</small>
-            <span className="space" />
-            <button className="btn" disabled={!status.ready} onClick={() => test(true)}>
-              <AudioLines />
-              Measure
-            </button>
-            <button
-              className="icon"
-              disabled={delay === 0}
-              aria-label="Picture 50 ms earlier"
-              title="Picture 50 ms earlier"
-              onClick={() => adjust(delay - 50)}
-            >
-              <ArrowLeft />
-            </button>
-            <label>
-              Picture +{delay} ms
-              <input
-                type="range"
-                aria-label="Picture delay in milliseconds"
-                min="0"
-                step="10"
-                max="8000"
-                value={delay}
-                onChange={(e) => adjust(+e.target.value, false)}
-                onBlur={(e) => adjust(+e.target.value)}
-                onPointerUp={(e) => adjust(+e.target.value)}
-                onKeyUp={(e) => adjust(+e.target.value)}
-              />
-            </label>
-            <button
-              className="icon"
-              disabled={delay === 8000}
-              aria-label="Picture 50 ms later"
-              title="Picture 50 ms later"
-              onClick={() => adjust(delay + 50)}
-            >
-              <ArrowRight />
-            </button>
-          </div>
-          <p>
-            Picture first? Increase the delay. Sound first? Decrease it. Changes are saved for{' '}
-            {room.name}.
-          </p>
-        </div>
-      )}
+        )}
+      </div>
     </dialog>
   )
 }
 
-export default function Video() {
-  const { room, group } = useApp()
-  const pick = useRef()
+export function VideoHub() {
+  const { room, group, show } = useApp()
   const [active, set] = useState()
-  if (!room && !active) return null
+  const input = useRef()
+  useEffect(() => {
+    function select(event) {
+      if (active) return
+      if (!room) {
+        show({ type: 'group' })
+        return
+      }
+      if (event.detail?.file) set({ file: event.detail.file, room, group })
+      else input.current.click()
+    }
+    window.addEventListener('soyes-video', select)
+    return () => window.removeEventListener('soyes-video', select)
+  }, [active, room, group, show])
   return (
     <>
       <input
         hidden
         type="file"
-        accept="video/*"
-        ref={pick}
+        accept="video/*,.mkv,.m4v"
+        ref={input}
         aria-label="Choose a local video"
         onChange={(e) => {
           const file = e.target.files?.[0]
@@ -457,21 +602,19 @@ export default function Video() {
           e.target.value = ''
         }}
       />
-      <button className="see" onClick={() => pick.current.click()}>
-        <Film />
-        Sync a local video
-      </button>
-      {active &&
-        createPortal(
-          <Player
-            {...active}
-            done={() => {
-              if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-              set(null)
-            }}
-          />,
-          document.body,
-        )}
+      {active && createPortal(<Player {...active} done={() => set(null)} />, document.body)}
     </>
+  )
+}
+
+export function openVideo(file) {
+  window.dispatchEvent(new CustomEvent('soyes-video', { detail: { file } }))
+}
+export default function Video() {
+  return (
+    <button className="see" onClick={() => openVideo()}>
+      <Film />
+      Sync a local video
+    </button>
   )
 }

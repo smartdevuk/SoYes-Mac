@@ -14,7 +14,7 @@ static NSMenu *submenu(NSMenu *bar, NSString *name) {
     return item.submenu;
 }
 
-@interface SoYes : NSObject <NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler>
+@interface SoYes : NSObject <NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler>
 @property (strong) NSApplication *app;
 @property (strong) NSWindow *window;
 @property (strong) WKWebView *web;
@@ -22,6 +22,8 @@ static NSMenu *submenu(NSMenu *bar, NSString *name) {
 @property (strong) NSPipe *parent;
 @property (strong) NSNumber *port;
 @property (assign) BOOL closing;
+@property (assign) BOOL movieTransition;
+@property (copy) NSString *moviePending;
 @end
 
 @implementation SoYes
@@ -103,6 +105,7 @@ static NSMenu *submenu(NSMenu *bar, NSString *name) {
                    NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable)
         backing:NSBackingStoreBuffered defer:NO];
     self.window.title = @"SoYes";
+    self.window.delegate = self;
     self.window.releasedWhenClosed = NO;
     self.window.contentMinSize = (NSSize){780, 550};
     self.window.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
@@ -208,6 +211,37 @@ static NSMenu *submenu(NSMenu *bar, NSString *name) {
     [self.web evaluateJavaScript:script completionHandler:nil];
 }
 
+- (BOOL)movieFull {
+    return (self.window.styleMask & NSWindowStyleMaskFullScreen) != 0;
+}
+
+- (void)movieMode:(NSString *)mode {
+    if (self.movieTransition) {
+        self.moviePending = mode;
+    } else if ([mode isEqualToString:@"enter"] != [self movieFull]) {
+        self.movieTransition = YES;
+        [self.window toggleFullScreen:nil];
+    }
+}
+
+- (void)movieChanged {
+    self.movieTransition = NO;
+    if (self.web && !self.closing && [self local:self.web.URL]) {
+        NSString *script = [self movieFull]
+            ? @"window.dispatchEvent(new CustomEvent('soyes-fullscreen',{detail:true}))"
+            : @"window.dispatchEvent(new CustomEvent('soyes-fullscreen',{detail:false}))";
+        [self.web evaluateJavaScript:script completionHandler:nil];
+    }
+    NSString *mode = self.moviePending;
+    self.moviePending = nil;
+    if (mode) [self movieMode:mode];
+}
+
+- (void)windowDidEnterFullScreen:(NSNotification *)note { [self movieChanged]; }
+- (void)windowDidExitFullScreen:(NSNotification *)note { [self movieChanged]; }
+- (void)windowDidFailToEnterFullScreen:(NSWindow *)window { [self movieChanged]; }
+- (void)windowDidFailToExitFullScreen:(NSWindow *)window { [self movieChanged]; }
+
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
     if (!message.frameInfo.isMainFrame || ![self local:self.web.URL]) return;
     if (![message.body isKindOfClass:[NSDictionary class]]) return;
@@ -215,6 +249,12 @@ static NSMenu *submenu(NSMenu *bar, NSString *name) {
     NSNumber *key = request[@"id"];
     NSString *op = request[@"op"];
     if (![key isKindOfClass:[NSNumber class]] || ![op isKindOfClass:[NSString class]]) return;
+    if ([op isEqualToString:@"movieScreen"] && [request[@"mode"] isKindOfClass:[NSString class]]) {
+        NSString *mode = request[@"mode"];
+        if ([mode isEqualToString:@"enter"] || [mode isEqualToString:@"leave"]) [self movieMode:mode];
+        [self reply:key value:[mode isEqualToString:@"query"] ? ([self movieFull] ? @"enter" : @"leave") : mode error:nil];
+        return;
+    }
     if ([op isEqualToString:@"folder"]) {
         NSOpenPanel *panel = [NSOpenPanel openPanel];
         panel.title = @"Choose a library folder";

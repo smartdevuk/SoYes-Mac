@@ -180,3 +180,282 @@
     display: none;
   }
 }
+
+.movieStage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: black;
+  outline: none;
+  color: var(--fg);
+}
+.movieStage:fullscreen {
+  width: 100vw;
+  height: 100vh;
+}
+.videoSync.clean .movieStage {
+  cursor: none;
+}
+.movieTitle {
+  padding: 14px 3vw 42px;
+  pointer-events: none;
+}
+.movieTitle button {
+  pointer-events: auto;
+}
+.movieTitle b {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.movieControls {
+  padding: 55px 3.4vw 16px;
+  background: linear-gradient(transparent, #05080bd9 30%, #080c11f5);
+}
+.movieControls > .transportRow {
+  gap: 10px;
+}
+.movieControls .filmStatus {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-left: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.movieControls .filmStatus svg {
+  width: 18px;
+  flex-shrink: 0;
+  color: var(--mint);
+}
+.movieStage .icon {
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #151d2780;
+}
+.movieStage .icon:hover,
+.movieStage .icon[aria-pressed='true'] {
+  color: var(--mint);
+  background: #ffffff19;
+}
+.movieStage .icon:focus-visible,
+.movieStage input:focus-visible {
+  outline: 2px solid var(--mint);
+}
+.movieStage .icon svg {
+  width: 22px;
+  height: 22px;
+}
+.movieStage .icon.skip {
+  position: relative;
+}
+.movieStage .icon.skip svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.5;
+}
+.movieStage .icon.skip span {
+  font-size: 10px;
+  font-weight: bold;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.movieStage .icon.fullButton {
+  width: 46px;
+  height: 46px;
+}
+.movieControls .moviePlay {
+  border-radius: 22px;
+  gap: 8px;
+  min-width: 113px;
+}
+.movieControls .syncAdjust {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #ffffff14;
+  gap: 8px;
+}
+.movieControls .syncTip {
+  font-size: 12px;
+  color: #b7c5d6;
+  margin-left: 10px;
+}
+.filmTimeline {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  min-height: 44px;
+  margin-bottom: 5px;
+  color: #f5f8ff;
+  font: 500 14px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.filmTrack {
+  flex: 1;
+  position: relative;
+  min-width: 40px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.filmTrack .progressLine {
+  height: 5px;
+  width: 100%;
+  border-radius: 5px;
+  background: #ffffff49;
+  transition: height 0.1s;
+}
+.filmTrack:hover .progressLine,
+.filmTrack:focus-within .progressLine {
+  height: 8px;
+}
+.filmTrack .progressLine i {
+  display: block;
+  position: relative;
+  border-radius: inherit;
+  background: var(--mint);
+  height: 100%;
+  width: var(--progress);
+}
+.filmTrack .progressLine i:after {
+  content: '';
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  right: 0;
+  top: 50%;
+  transform: translate(50%, -50%);
+  background: #e1fffa;
+  box-shadow: 0 0 0 4px #42f5cf28;
+}
+.movieControls .filmTrack input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  touch-action: none;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  min-width: 0;
+}
+.filmTrack:focus-within .progressLine {
+  outline: 1px solid white;
+  outline-offset: 4px;
+}
+.seekBubble,
+.moveHint,
+.movieHint {
+  color: #e9faff;
+  pointer-events: none;
+  padding: 7px 12px;
+  border: 1px solid #ffffff20;
+  background: #0b111afb;
+  border-radius: 10px;
+}
+.seekBubble {
+  position: absolute;
+  bottom: 47px;
+  transform: translateX(-50%);
+  box-shadow: 0 5px 16px #0006;
+}
+.movieHint {
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 95%;
+  text-align: center;
+}
+.movieCaptions {
+  position: absolute;
+  bottom: min(33vh, 229px);
+  padding: 0 6vw;
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font:
+    600 clamp(19px, 2.25vw, 44px)/1.5 Inter,
+    sans-serif;
+  transition: bottom 0.18s;
+  text-shadow: 0 1px 5px black;
+  max-height: 36%;
+  overflow: hidden;
+}
+.clean .movieCaptions {
+  bottom: 7%;
+}
+.movieCaptions span {
+  background: #000b;
+  color: white;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0.1em 0.45em;
+}
+@media (max-width: 965px) {
+  .movieControls .syncTip {
+    display: none;
+  }
+  .movieControls .filmStatus {
+    font-size: 13px;
+    margin-left: 0;
+  }
+  .movieControls > .transportRow {
+    gap: 7px;
+  }
+}
+@media (max-width: 700px) {
+  .movieControls .filmStatus,
+  .movieControls .transportRow .space {
+    display: none;
+  }
+  .movieControls > .transportRow {
+    justify-content: space-between;
+  }
+}
+@media (max-height: 630px) {
+  .movieControls {
+    padding-bottom: 7px;
+  }
+  .movieControls .syncAdjust {
+    padding-top: 4px;
+    margin-top: 6px;
+  }
+  .movieCaptions {
+    bottom: 176px;
+  }
+  .movieTitle {
+    padding-top: 7px;
+  }
+}
+
+.videoSync.clean .movieTitle button {
+  pointer-events: none;
+}
+.movieVolume {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+.movieControls .movieVolume input {
+  width: clamp(86px, 9vw, 148px);
+  min-width: 0;
+  accent-color: var(--mint);
+}
+@media (max-width: 800px) {
+  .movieControls .movieVolume input {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .movieControls .movieVolume {
+    display: none;
+  }
+}
