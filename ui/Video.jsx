@@ -172,6 +172,7 @@ function Player({ file, room, group, done }) {
     movie = useRef()
   const [length, duration] = useState(0),
     [started, launch] = useState(false),
+    [needsAudio, requestAudio] = useState(false),
     [error, warn] = useState(''),
     [status, report] = useState({})
   const [measure, test] = useState(false),
@@ -298,7 +299,42 @@ function Player({ file, room, group, done }) {
       online,
     )
     movie.current = m
-    m.start(online ? track + 'audio' : screen.current.src)
+    if (online && file.start && file.start < length) {
+      m.holdStart = true
+      m.clock.reset(file.start)
+    }
+    m.preparePicture()
+    const starting = m.start(online ? track + 'audio' : screen.current.src)
+    // A suspended audio device can leave resume() pending indefinitely.
+    // Offer a fresh direct gesture before anything is sent to the room.
+    m.gestureTimer = setTimeout(() => {
+      if (m.closed || m.context?.state !== 'suspended') return
+      clearTimeout(m.connectTimer)
+      requestAudio(true)
+    }, 1200)
+    m.connectTimer = setTimeout(
+      () => m.fault('Couldn’t start audio. Check your sound output and room connection.'),
+      20000,
+    )
+    starting.finally(() => {
+      clearTimeout(m.gestureTimer)
+      clearTimeout(m.connectTimer)
+      if (!m.closed) requestAudio(false)
+    })
+  }
+  function enableAudio() {
+    const m = movie.current
+    if (!m || m.closed) return
+    requestAudio(false)
+    m.preparePicture()
+    m.connectTimer = setTimeout(
+      () =>
+        m.fault('Audio is still paused. Check your computer’s sound output and reopen the video.'),
+      10000,
+    )
+    m.context
+      .resume()
+      .catch(() => m.fault('Audio could not start. Check your computer’s sound output.'))
   }
   function adjust(value, save = true) {
     const n = Math.min(maximum, clampDelay(value))
@@ -474,6 +510,18 @@ function Player({ file, room, group, done }) {
             <p role="alert">{error}</p>
             <button className="btn primary" onClick={done}>
               Close
+            </button>
+          </div>
+        ) : needsAudio ? (
+          <div className="cue">
+            <AudioLines />
+            <h2>Start the soundtrack</h2>
+            <p>Audio is paused on this computer. Enable it to connect to {names}.</p>
+            <button className="btn primary enableAudio" onClick={enableAudio}>
+              <Play /> Enable audio
+            </button>
+            <button className="see" onClick={done}>
+              Cancel
             </button>
           </div>
         ) : !started ? (

@@ -33,6 +33,15 @@ export class Movie extends Soundtrack {
     this.picture.muted = true
   }
 
+  // Some desktop engines need the initial media request during the user's
+  // confirmation, before the asynchronous room handshake. The picture is
+  // muted and held immediately. Only the soundtrack advances on connection.
+  preparePicture() {
+    const p = this.picture
+    p.muted = true
+    p.play().catch(() => {})
+    p.pause()
+  }
   preview(seconds) {
     if (this.closed || !this.ready) return
     this.previewAt = destination(seconds, this.picture.duration)
@@ -54,6 +63,7 @@ export class Movie extends Soundtrack {
   seek(seconds) {
     this.cancelPreview()
     if (this.closed || !this.ready || !Number.isFinite(seconds)) return
+    this.holdStart = false
     const cursor = destination(seconds, this.picture.duration)
     if (this.online) {
       this.resumeAfterSeek = !!this.resumeAfterSeek || !this.sound.paused
@@ -110,7 +120,7 @@ export class Movie extends Soundtrack {
         return
       }
     }
-    if (!this.waitingForSeek && !s.seeking) {
+    if (!this.holdStart && !this.waitingForSeek && !s.seeking) {
       this.clock.push(now, s.currentTime, this.moving && !s.paused)
     }
     if (this.previewAt !== undefined && this.ready) {
@@ -153,6 +163,8 @@ export class Movie extends Soundtrack {
   }
   close() {
     if (this.closed) return
+    clearTimeout(this.gestureTimer)
+    clearTimeout(this.connectTimer)
     super.close()
     this.sound.pause()
     this.picture.pause()

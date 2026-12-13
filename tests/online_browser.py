@@ -116,7 +116,27 @@ with sync_playwright() as p:
         assert not actions
         expect(btn('Measure')).to_be_enabled()
         shot('confirm')
+        if not live and not os.getenv('SOYES_WEBKIT'):
+            # Simulate a host that defers Web Audio until a second click.
+            w.evaluate("""()=>{
+              const resume=AudioContext.prototype.resume
+              AudioContext.prototype.resume=function(){
+                this.suspend()
+                return new Promise((resolve,reject)=>{
+                  AudioContext.prototype.resume=function(){
+                    const p=resume.call(this)
+                    p.then(resolve,reject)
+                    AudioContext.prototype.resume=resume
+                    return p
+                  }
+                })
+              }
+            }""")
         play.click()
+        if not live and not os.getenv('SOYES_WEBKIT'):
+            expect(btn('Enable audio')).to_be_visible()
+            assert not actions
+            btn('Enable audio').click()
         expect(w.locator('.moviePlay')).to_contain_text('Pause',timeout=20000)
         w.wait_for_function("()=>document.querySelector('.videoSync video').currentTime>1")
         w.wait_for_timeout(900)
