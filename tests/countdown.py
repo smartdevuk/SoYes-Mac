@@ -27,6 +27,21 @@ with sync_playwright() as tools:
     w.add_init_script("""{
       const AudioBase=window.Audio
       window.Audio=class extends AudioBase{constructor(...args){super(...args);window.sound=this}}
+      // Keep timing diagnostics independent of the player clock. Media time
+      // can stall on an overloaded test machine while wall time continues.
+      window.trace=[]
+      function sample(){
+        const a=window.sound,v=document.querySelector('.videoSync video')
+        if(!a||!v)return
+        window.trace.push([Math.round(performance.now()),Math.round(a.currentTime*1000),
+          Math.round(v.currentTime*1000),a.paused,v.paused,a.readyState,
+          document.querySelector('.syncReadout span')?.innerText])
+        if(window.trace.length>65)window.trace.shift()
+      }
+      setInterval(sample,250)
+      document.addEventListener('play',e=>{
+        if(e.target.tagName==='VIDEO'){sample();window.videoPlay=performance.now()}
+      },true)
     }""")
     dial=w.locator('.syncDial.counting')
     number=dial.locator('.syncReadout span').first
@@ -42,10 +57,16 @@ with sync_playwright() as tools:
         expect(dial).to_be_visible()
         expect(number).to_have_text(re.compile(r'^[0-8][.][0-9]{3}$'))
         return float(number.inner_text())
-    def running():
+    def deadline():
+        return number.evaluate('el=>performance.now()+Number(el.innerText)*1000')
+    def running(due=None):
         w.wait_for_function("""()=>{const v=document.querySelector('.videoSync video')
             return !v.paused && !v.seeking && !window.sound.paused}""")
         expect(dial).to_be_hidden()
+        if due is not None:
+            error=w.evaluate("t=>window.videoPlay-t",due)
+            print('Countdown to picture play event',round(error,1),'ms difference',flush=True)
+            assert abs(error)<200,error
         return picture.evaluate('v=>window.sound.currentTime-v.currentTime')
     try:
         w.goto(sys.stdin.readline().strip())
@@ -78,7 +99,7 @@ with sync_playwright() as tools:
         w.wait_for_timeout(120)
         new=read()
         assert .85<new-old<1.75,(old,new)
-        gap=running()
+        gap=running(deadline())
         assert 6.8<gap<7.45,gap
         print('PASS 5.4 s countdown, changed to 7 s, picture started',round(gap,3),'s behind audio',flush=True)
 
@@ -116,7 +137,7 @@ with sync_playwright() as tools:
             expect(dial).to_be_visible()
             w.keyboard.press('Escape')
             expect(btn('Full screen')).to_be_visible()
-        gap=running()
+        gap=running(deadline())
         assert 5.15<gap<5.85,gap
         print('PASS scrubbing, repeated seek, pause, paused seek and resume',round(gap,3),'s',flush=True)
 
@@ -135,6 +156,7 @@ with sync_playwright() as tools:
         assert events.count('film.open')==events.count('film.close')==1 and not errors,(events,errors)
         print('PASS Measure cancels the countdown, zero delay and cleanup')
     except Exception:
+        print("Wall time, audio, picture, paused states, ready state and dial",w.evaluate("window.trace?.slice(-36)"),flush=True)
         shot('count-failed')
         print('Unexpected player state',w.locator('.syncDial,.filmStatus,.moviePlay,.cue').all_inner_texts(),errors[-2:])
         raise

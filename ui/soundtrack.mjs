@@ -1,3 +1,21 @@
+// One worklet block covers 96–105 ms. A window or full-screen change
+// can deliver many callbacks at once. Share a single bounded allowance
+// between the encoder and the relay, including when HTTP is slow.
+const MAX_PENDING = 24
+const MAX_PUSH_BYTES = 16384
+
+// Never wait to fill a batch. If a previous request was delayed, drain
+// several whole MP3 blocks at once, in order, within the relay's byte cap.
+// Padded Base64 blocks must be decoded before joining.
+export function nextAudioBatch(queue) {
+  const first = queue.shift()
+  if (!queue.length) return first
+  let bytes = atob(first)
+  while (queue.length && bytes.length + (queue[0].length * 3) / 4 <= MAX_PUSH_BYTES)
+    bytes += atob(queue.shift())
+  return btoa(bytes)
+}
+
 // Live PCM goes straight to the existing encoder. The output to the device
 // stays silent. Camera, microphone and filesystem access are not needed.
 export class Soundtrack {
@@ -41,7 +59,7 @@ export class Soundtrack {
           }
           this.received++
           this.queue.push(data)
-          if (this.queue.length > 12) {
+          if (this.queue.length > MAX_PENDING) {
             this.fault('Audio fell behind. Close other busy apps and try again.')
             return
           }
@@ -67,8 +85,8 @@ export class Soundtrack {
       this.node.onprocessorerror = () => this.fault('Audio processing stopped.')
       this.node.port.onmessage = ({ data }) => {
         if (this.closed) return
-        if (++this.sent - this.received > 15) {
-          this.fault('This device cannot encode the soundtrack fast enough.')
+        if (++this.sent - this.received + this.queue.length > MAX_PENDING) {
+          this.fault('Audio fell behind. Close other busy apps and try again.')
           return
         }
         this.worker.postMessage(data, [data[0].buffer, data[1].buffer])
@@ -96,7 +114,7 @@ export class Soundtrack {
     this.sending = true
     try {
       while (!this.closed && this.queue.length) {
-        const r = await this.call('film.push', { id: this.id, audio: this.queue.shift() })
+        const r = await this.call('film.push', { id: this.id, audio: nextAudioBatch(this.queue) })
         if (this.closed) return
         if (!r.ready) {
           this.buffered = 0

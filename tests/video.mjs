@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PictureClock, destination } from '../ui/picture.mjs'
+import { nextAudioBatch, Soundtrack } from '../ui/soundtrack.mjs'
 import { TabFrames, tabConstraints, tabDelay, validateTab } from '../ui/tabFrames.mjs'
 
 test('a seek paints its target now, then plays at speaker time without a stale frame', () => {
@@ -64,4 +65,45 @@ test('tab timing is capped, and an overloaded video queue discards stale data', 
   frames.close()
   assert.equal(frames.bytes, 0)
   assert.equal(canvas.width, 1)
+})
+
+test('a burst after a window resize drains without waiting, reordering or losing MP3 bytes', async () => {
+  const original = Array.from({ length: 22 }, (_, i) =>
+    String.fromCharCode(132 + i).repeat(2505 + (i % 4)),
+  )
+  const received = []
+  let ready
+  const block = new Promise((resolve) => {
+    ready = resolve
+  })
+  const stream = Object.create(Soundtrack.prototype)
+  Object.assign(stream, {
+    id: 'room',
+    queue: [],
+    closed: false,
+    async call(action, { audio }) {
+      assert.equal(action, 'film.push')
+      received.push(atob(audio))
+      if (received.length === 1) await block
+      return { ready: true }
+    },
+  })
+  stream.queue.push(btoa(original[0]))
+  const first = stream.send()
+  assert.deepEqual(received, [original[0]])
+  for (const s of original.slice(1)) {
+    stream.queue.push(btoa(s))
+    await stream.send()
+  }
+  assert.equal(received.length, 1)
+  ready()
+  await first
+  assert.equal(stream.queue.length, 0)
+  assert.ok(received.length < 7)
+  assert.ok(received.every((d) => d.length <= 16384))
+  assert.equal(received.join(''), original.join(''))
+  const large = btoa('x'.repeat(16384))
+  const pending = [large, large]
+  assert.equal(nextAudioBatch(pending), large)
+  assert.deepEqual(pending, [large])
 })
