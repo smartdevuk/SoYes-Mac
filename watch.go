@@ -252,7 +252,8 @@ func (a *app) watch(action string, b json.RawMessage) (any, error) {
 		return nil, errors.New("The group changed. Choose your rooms again.")
 	}
 	selection, _ := json.Marshal(map[string]any{"id": q.ID, "members": q.Members})
-	tab := &watchTab{room: group.Name, delay: min(3000, max(0, q.Delay)), limited: q.Delay > 3000, request: a.movie, selected: selection}
+	const maxTabDelay = 7000
+	tab := &watchTab{room: group.Name, delay: min(maxTabDelay, max(0, q.Delay)), limited: q.Delay > maxTabDelay, request: a.movie, selected: selection}
 	link, err := tab.serve()
 	if err != nil {
 		return nil, err

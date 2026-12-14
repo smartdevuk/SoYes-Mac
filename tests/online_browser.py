@@ -8,7 +8,9 @@ from pathlib import Path
 from screens import api, launch, root, prefs, sync_playwright
 from playwright.sync_api import expect
 
-prefs.update(pictureDelay={'r0':1350}, webPictureDelay={'r0':750})
+delay = int(os.getenv('SOYES_PICTURE_MS', '750'))
+assert 0 < delay <= 7000
+prefs.update(pictureDelay={'r0':1350}, webPictureDelay={'r0':delay})
 live = os.environ.get('SOYES_LIVE_VIDEO') == '1'
 errors, actions, chunks, queries = [], [], [], []
 clip = root / 'web' / 'timing.mp4'
@@ -74,6 +76,18 @@ with sync_playwright() as p:
     def clocks():
         return w.evaluate("""()=>{const v=document.querySelector('.videoSync video')
             return [v?.currentTime,window.sound?.currentTime,v?.readyState,window.sound?.readyState,v?.videoWidth,v?.getVideoPlaybackQuality?.().totalVideoFrames]}""")
+    def countdown(action):
+        if delay < 2500: return
+        number=w.locator('.syncDial.counting .syncReadout span').first
+        expect(number).to_be_visible(timeout=18000)
+        start=float(number.inner_text())
+        assert delay/1000-.95 < start <= delay/1000,start
+        w.wait_for_timeout(470)
+        left=float(number.inner_text())
+        assert .29 < start-left < 1.5,(start,left)
+        assert w.locator('.videoSync video').evaluate('v=>v.paused')
+        shot('online-count-'+action)
+        print('Countdown',action,start,left,flush=True)
     try:
         w.goto(sys.stdin.readline().strip())
         if not live and os.getenv("SOYES_WEBKIT"):
@@ -138,18 +152,28 @@ with sync_playwright() as p:
             assert not actions
             btn('Enable audio').click()
         expect(w.locator('.moviePlay')).to_contain_text('Pause',timeout=20000)
+        countdown('play')
         w.wait_for_function("()=>document.querySelector('.videoSync video').currentTime>1")
+        expect(w.locator('.syncDial.counting')).to_be_hidden()
         w.wait_for_timeout(900)
         position,cursor,_,_,width,count=clocks()
-        assert width and .28 < cursor-position < 1.25,clocks()
+        assert width and abs(cursor-position-delay/1000)<.5,clocks()
         assert len(chunks)>5 and any(len(set(b))>32 for b in chunks),'missing MP3'
         print('Playback',clocks(),len(chunks),'MP3 batches',flush=True)
         w.mouse.move(164,126)
         shot('playing')
+        assert w.evaluate("document.querySelector('.movieStage').contains(document.activeElement)")
         w.keyboard.press('l')
+        # Require a real jump. Natural playback should not pass the test.
+        w.wait_for_function("()=>document.querySelector('.videoSync video').currentTime>11.5",timeout=3000)
+        countdown('seek')
         w.wait_for_function('''()=>{const v=document.querySelector(".videoSync video")
                     return v.currentTime>11.5 && !v.paused && !window.sound.paused && !v.seeking &&
                       !window.sound.seeking && window.sound.currentTime-v.currentTime>.25}''')
+        w.wait_for_timeout(250)
+        expect(w.locator('.syncDial.counting')).to_be_hidden()
+        position,cursor,*_=clocks()
+        assert abs(cursor-position-delay/1000)<.52,clocks()
         print('Playing seek',clocks(),flush=True)
         if not os.getenv('SOYES_WEBKIT'):
             w.mouse.move(689,345)
@@ -165,21 +189,23 @@ with sync_playwright() as p:
         w.keyboard.press('5')
         w.wait_for_function("""()=>{const v=document.querySelector('.videoSync video');return !v.seeking && !window.sound.seeking &&
                     Math.abs(v.currentTime-v.duration/2)<.35 && Math.abs(window.sound.currentTime-v.duration/2)<.35}""")
+        expect(w.locator('.syncDial.counting')).to_be_hidden()
         print('Seek',clocks(),flush=True)
         btn('Measure').click()
         expect(btn('Play first cue')).to_be_visible()
         shot('measure')
         btn('Play first cue').click()
+        cue = int(os.getenv("SOYES_CUE_MS","450"))
         for i in range(3):
             w.wait_for_function("()=>document.querySelector('.cue .primary')?.textContent.trim()==='I hear it'")
-            w.locator('.cue .primary').evaluate('btn=>new Promise(done=>setTimeout(()=>{btn.click();done()},450))')
+            w.locator('.cue .primary').evaluate('(btn,ms)=>new Promise(done=>setTimeout(()=>{btn.click();done()},ms))', cue)
         use=w.get_by_role('button',name=re.compile('^Use [0-9]+ ms'))
         expect(use).to_be_visible()
         measured=int(use.inner_text().split()[1])
         use.click()
         bar=w.get_by_label('Picture delay in milliseconds')
-        expect(bar).to_have_attribute('max','3000')
-        assert 240<=measured<=600 and int(bar.input_value())==measured, measured
+        expect(bar).to_have_attribute('max','7000')
+        assert abs(measured-min(cue-180,7000))<320 and int(bar.input_value())==measured, measured
         print('Accepted three-cue measurement',measured,'ms',flush=True)
         btn('Close video').click()
         expect(choices.first).to_be_visible()

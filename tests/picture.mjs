@@ -1,6 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PictureClock, clampDelay, estimate } from '../ui/picture.mjs'
+import {
+  PictureClock,
+  clampDelay,
+  estimate,
+  ONLINE_DELAY_LIMIT,
+  LOCAL_DELAY_LIMIT,
+} from '../ui/picture.mjs'
 
 test('Delayed playback preserves seeks and pauses across the history buffer', () => {
   const clock = new PictureClock()
@@ -23,4 +29,42 @@ test('Reject inconsistent cues and clamp per-room adjustments', () => {
   assert.equal(clampDelay(-130), 0)
   assert.equal(clampDelay(9900), 8000)
   assert.equal(clampDelay(undefined), 1800)
+})
+
+test('the countdown starts on the first moving sample and tracks a changed delay', () => {
+  const clock = new PictureClock()
+  assert.equal(estimate([5580, 5615, 5560]), 5400)
+  assert.equal(ONLINE_DELAY_LIMIT, 7000)
+  assert.equal(LOCAL_DELAY_LIMIT, 8000)
+  // Long connection and decoder waits must not consume the picture delay.
+  for (let t = 0; t < 30000; t += 25) clock.push(t, 31, false)
+  assert.equal(clock.startsAt(30000, 5400), 0)
+  for (let t = 30000; t <= 31500; t += 25) clock.push(t, 31 + (t - 30000) / 1000, true)
+  assert.equal(clock.startsAt(31500, 5400), 35400)
+  assert.equal(clock.startsAt(31500, 7000), 37000)
+  assert.equal(clock.startsAt(31500, 0), 0)
+  assert.equal(clock.at(36999, 7000).playing, false)
+  assert.deepEqual(clock.at(37000, 7000), { seconds: 31, playing: true })
+  clock.reset(125)
+  assert.equal(clock.startsAt(31501, 7000), 0)
+  clock.push(31600, 125, true)
+  clock.reset(375)
+  clock.push(31700, 375, false)
+  assert.equal(clock.startsAt(32000, 5400), 0)
+  clock.push(35000, 375, true)
+  assert.equal(clock.startsAt(35000, 5400), 40400)
+  assert.equal(clock.startsAt(40400, 5400), 0)
+})
+
+test('a wrapped history follows the first queued play, including brief pauses', () => {
+  const c = new PictureClock()
+  for (let t = 0; t <= 90000; t += 20) c.push(t, t / 1000, false)
+  c.push(90010, 90, true)
+  c.push(90300, 90.29, false)
+  c.push(90500, 90.29, true)
+  assert.equal(c.startsAt(90500, 8000), 98010)
+  assert.equal(c.at(98010, 8000).playing, true)
+  assert.equal(c.at(98305, 8000).playing, false)
+  assert.equal(c.startsAt(98305, 8000), 98500)
+  assert.equal(c.at(98500, 8000).playing, true)
 })

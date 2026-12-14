@@ -18,7 +18,10 @@ export class Movie extends Soundtrack {
     this.sound.onerror = () =>
       this.fault('This file cannot be decoded here. Try an MP4 with stereo AAC.')
     this.sound.onplaying = () => {
-      this.moving = true
+      this.moving = !this.sound.paused && !this.sound.seeking
+      // Capture the first advancing sample at play rather than waiting
+      // for the next regular timeline update.
+      if (this.ready && this.moving) this.tick()
     }
     this.sound.onseeked = () => {
       if (!this.sound.seeking) {
@@ -41,6 +44,24 @@ export class Movie extends Soundtrack {
     p.muted = true
     p.play().catch(() => {})
     p.pause()
+  }
+  // Prime a timestamped link while the room is connecting. The video
+  // already has its own target. Neither cursor is running yet.
+  prepareStart(seconds) {
+    this.holdStart = true
+    this.clock.reset(seconds)
+    this.sound.onloadedmetadata = () => {
+      if (!this.closed && this.holdStart) this.sound.currentTime = seconds
+    }
+  }
+  get playing() {
+    return !this.sound.paused || !!this.resumeAfterSeek || !!this.pendingPlay
+  }
+  pause() {
+    this.resumeAfterSeek = false
+    this.pendingPlay = null
+    this.sound.pause()
+    this.lastRender = -Infinity
   }
   preview(seconds) {
     if (this.closed || !this.ready) return
@@ -66,16 +87,21 @@ export class Movie extends Soundtrack {
     this.holdStart = false
     const cursor = destination(seconds, this.picture.duration)
     if (this.online) {
-      this.resumeAfterSeek = !!this.resumeAfterSeek || !this.sound.paused
-      this.sound.pause()
+      const resume = this.playing
+      this.pause()
+      this.resumeAfterSeek = resume
       this.seekStarted = performance.now()
     }
     this.clock.reset(cursor)
     this.position = cursor
-    this.moving = false
     this.picture.pause()
-    this.picture.currentTime = cursor
-    this.sound.currentTime = cursor
+    // Reuse the preview frame or primed timestamp instead of repeating
+    // a costly network seek when the cursor is already there.
+    if (Math.abs(this.picture.currentTime - cursor) > 0.005) this.picture.currentTime = cursor
+    if (Math.abs(this.sound.currentTime - cursor) > 0.005 || this.sound.ended) {
+      this.moving = false
+      this.sound.currentTime = cursor
+    }
     this.waitingForSeek = this.sound.seeking
     this.lastRender = -Infinity
     this.tick()
@@ -85,22 +111,29 @@ export class Movie extends Soundtrack {
   }
   async toggle() {
     if (!this.ready || this.closed) return
-    if (!this.sound.paused || this.resumeAfterSeek) {
-      this.resumeAfterSeek = false
-      this.sound.pause()
+    if (this.playing) {
+      this.pause()
       return
     }
     if (this.sound.ended) this.seek(0)
-    if (this.online && (this.picture.seeking || this.sound.seeking)) {
+    if (
+      this.online &&
+      (this.picture.seeking || this.sound.seeking || this.picture.readyState < 2)
+    ) {
       this.resumeAfterSeek = true
       this.seekStarted = performance.now()
       return
     }
+    const request = {}
+    this.pendingPlay = request
     try {
-      await this.context.resume()
-      if (!this.closed) await this.sound.play()
+      if (this.context.state !== 'running') await this.context.resume()
+      if (this.pendingPlay === request && !this.closed) await this.sound.play()
     } catch (e) {
-      if (e.name !== 'AbortError') this.fault('Unable to play the soundtrack.')
+      if (this.pendingPlay === request && e.name !== 'AbortError')
+        this.fault('Unable to play the soundtrack.')
+    } finally {
+      if (this.pendingPlay === request) this.pendingPlay = null
     }
   }
   tick() {
@@ -148,11 +181,38 @@ export class Movie extends Soundtrack {
         if (e.name !== 'AbortError') this.fault('Cannot show this video. Try an MP4 file.')
       })
     this.position = target.seconds
-    if (!(this.lastRender > now - 120)) {
+    const playing = this.playing
+    const seeking = !!this.waitingForSeek || !!this.resumeAfterSeek || (p.seeking && !moving)
+    const startsAt =
+      this.ready && !moving && !seeking && (playing || s.ended)
+        ? this.clock.startsAt(now, this.delay)
+        : 0
+    // Wake once at the picture deadline. The 30 ms sampling interval is
+    // independent of it. Re-read the clock on wake, since a newer seek,
+    // pause or latency adjustment can replace the original schedule.
+    if (startsAt !== this.wakeAt) {
+      clearTimeout(this.wake)
+      this.wakeAt = startsAt
+      if (startsAt) this.wake = setTimeout(() => this.tick(), Math.ceil(startsAt - now))
+    }
+    // Repaint the transport immediately on transitions, but never re-render
+    // the whole player on every countdown frame.
+    if (
+      !(this.lastRender > now - 120) ||
+      startsAt !== this.lastStart ||
+      playing !== this.lastPlaying ||
+      seeking !== this.lastSeeking ||
+      moving !== this.lastMoving
+    ) {
       this.lastRender = now
+      this.lastStart = startsAt
+      this.lastPlaying = playing
+      this.lastSeeking = seeking
+      this.lastMoving = moving
       this.render({
-        playing: !s.paused || !!this.resumeAfterSeek,
-        seeking: this.waitingForSeek || !!this.resumeAfterSeek,
+        playing,
+        seeking,
+        startsAt,
         ended: s.ended,
         ready: this.ready,
         position: target.seconds,
@@ -164,12 +224,14 @@ export class Movie extends Soundtrack {
   close() {
     if (this.closed) return
     clearTimeout(this.gestureTimer)
+    clearTimeout(this.wake)
     clearTimeout(this.connectTimer)
     super.close()
     this.sound.pause()
     this.picture.pause()
     this.sound.onerror = null
     this.sound.onseeked = null
+    this.sound.onloadedmetadata = null
     this.sound.removeAttribute('src')
     this.sound.load()
   }

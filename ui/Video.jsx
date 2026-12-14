@@ -18,11 +18,13 @@ import {
 import { Timeline, useCinemaScreen, useSubtitles } from './FilmControls'
 import { call, useApp, time, Range } from './shared'
 import { Movie } from './movie.mjs'
-import { clampDelay, estimate } from './picture.mjs'
+import { clampDelay, estimate, ONLINE_DELAY_LIMIT, LOCAL_DELAY_LIMIT } from './picture.mjs'
+import { SyncDial } from './SyncDial'
 import './Video.css'
 
-function Delay({ movie, accept, done, maximum = 8000 }) {
+function Delay({ movie, accept, done, maximum = LOCAL_DELAY_LIMIT }) {
   const [phase, set] = useState('idle'),
+    [measured, remember] = useState(0),
     [count, total] = useState(0),
     [value, result] = useState(),
     [check, pulse] = useState('')
@@ -30,8 +32,7 @@ function Delay({ movie, accept, done, maximum = 8000 }) {
     start = useRef(0),
     timer = useRef()
   useEffect(() => {
-    movie.resumeAfterSeek = false
-    movie.sound.pause()
+    movie.pause()
     return () => {
       clearTimeout(timer.current)
       movie.node?.port.postMessage('cancel')
@@ -83,6 +84,7 @@ function Delay({ movie, accept, done, maximum = 8000 }) {
         set('retry')
         return
       }
+      remember(n)
       result(Math.min(n, maximum))
       set('result')
     } else {
@@ -112,8 +114,11 @@ function Delay({ movie, accept, done, maximum = 8000 }) {
       </p>
       {phase === 'result' && (
         <>
-          {maximum === 3000 && value === maximum && (
-            <p>Three seconds is the limit for this player. Check the timing before using it.</p>
+          {measured > maximum && (
+            <p>
+              The estimate was {measured} ms. This player can delay the picture by up to{' '}
+              {maximum / 1000} seconds.
+            </p>
           )}
           <button
             className={'btn pulseCheck ' + check}
@@ -181,7 +186,7 @@ function Player({ file, room, group, done }) {
     [hint, say] = useState(''),
     [fill, crop] = useState(false)
   const online = file.online === true
-  const maximum = online ? 3000 : 8000
+  const maximum = online ? ONLINE_DELAY_LIMIT : LOCAL_DELAY_LIMIT
   const setting = online ? 'webPictureDelay' : 'pictureDelay'
   const track = online ? '/movie/' + file.key + '/' : ''
   const [delay, update] = useState(() =>
@@ -284,6 +289,20 @@ function Player({ file, room, group, done }) {
     if (action === 'measure') test(true)
     else m.toggle()
   }, [status.ready])
+  // The focused confirmation, Enable audio, or Measure button disappears
+  // on playback. Return shortcuts to the stage without stealing focus
+  // from the volume, timeline or other controls the user is still using.
+  useEffect(() => {
+    if (
+      started &&
+      !needsAudio &&
+      !error &&
+      !measure &&
+      !stage.current?.contains(document.activeElement)
+    ) {
+      stage.current?.focus({ preventScroll: true })
+    }
+  }, [started, needsAudio, error, measure, status.ready])
   function connect(action) {
     if (started || !length || movie.current || !sameRoom) return
     firstAction.current = online ? action : null
@@ -300,8 +319,7 @@ function Player({ file, room, group, done }) {
     )
     movie.current = m
     if (online && file.start && file.start < length) {
-      m.holdStart = true
-      m.clock.reset(file.start)
+      m.prepareStart(file.start)
     }
     m.preparePicture()
     const starting = m.start(online ? track + 'audio' : screen.current.src)
@@ -414,11 +432,18 @@ function Player({ file, room, group, done }) {
           ? 'Filling the speaker buffer…'
           : status.seeking
             ? 'Finding frame…'
-            : status.playing && !status.moving
-              ? 'Waiting for sound…'
-              : !status.playing && status.moving
-                ? 'Playing buffered audio…'
-                : names
+            : !status.playing && status.moving
+              ? 'Playing buffered audio…'
+              : names
+  const phase = !status.ready
+    ? status.connected
+      ? 'Preparing audio…'
+      : 'Connecting to Sonos…'
+    : status.seeking
+      ? 'Finding frame…'
+      : status.playing && !status.moving
+        ? 'Preparing video…'
+        : ''
   const showClean = clean && status.playing && status.moving && !measure && !error && draft == null
   const m = movie.current
   return (
@@ -488,6 +513,15 @@ function Player({ file, room, group, done }) {
             <span>{captions.line}</span>
           </div>
         )}
+        {started &&
+          !error &&
+          !measure &&
+          !needsAudio &&
+          draft == null &&
+          !hint &&
+          (phase || status.startsAt > 0) && (
+            <SyncDial startsAt={status.startsAt} delay={delay} phase={phase} />
+          )}
         <div className="movieTitle line">
           <Film />
           <b dir="auto">{file.name}</b>

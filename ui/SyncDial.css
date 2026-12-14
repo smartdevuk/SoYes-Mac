@@ -1,0 +1,109 @@
+.syncDial {
+  --sync-aqua: #48f3d3;
+  pointer-events: none;
+  user-select: none;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  left: 50%;
+  top: min(50%, calc(100% - 248px));
+  transform: translate(-50%, -50%);
+  padding: 16px 24px 16px 18px;
+  border-radius: 25px;
+  border: 1px solid #a1edef42;
+  background: radial-gradient(ellipse at left, #123539f5, #0a161ff5 68%);
+  box-shadow: 0 8px 40px #0005;
+  color: #f4fbff;
+  white-space: nowrap;
+  text-align: left;
+  line-height: 1;
+}
+.syncDial[hidden] {
+  display: none;
+}
+.syncDial > svg {
+  width: 62px;
+  height: 62px;
+  color: var(--sync-aqua);
+  stroke: currentColor;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  flex: none;
+}
+.syncDial .syncTrack {
+  stroke: #66f5e52e;
+}
+.syncDial .syncArc {
+  stroke-dasharray: 1;
+}
+.syncDial.preparing > svg {
+  width: 40px;
+  height: 40px;
+}
+.syncDial.preparing .syncArc {
+  stroke-dasharray: 0.25 0.75;
+  transform-origin: center;
+  animation: syncLoading 1.2s linear infinite;
+}
+@keyframes syncLoading {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+.syncLabel {
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: #b6fff1;
+}
+.syncReadout {
+  font-size: 39px;
+  font-weight: 620;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  margin: 3px 0 0;
+}
+.syncUnit {
+  margin-left: 6px;
+  font-size: 21px;
+  font-weight: 500;
+  color: var(--sync-aqua);
+}
+.watching .syncDial {
+  top: 48%;
+}
+@media (max-height: 560px), (max-width: 540px) {
+  .syncDial {
+    top: 36%;
+    gap: 13px;
+    padding: 10px 17px 10px 13px;
+    border-radius: 19px;
+  }
+  .syncDial > svg {
+    width: 48px;
+    height: 48px;
+  }
+  .syncReadout {
+    font-size: 29px;
+  }
+  .syncLabel {
+    font-size: 13px;
+  }
+  .syncUnit {
+    font-size: 17px;
+  }
+}
+@media (max-height: 380px) {
+  .syncDial {
+    top: 28%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .syncDial.preparing .syncArc {
+    animation: none;
+  }
+}

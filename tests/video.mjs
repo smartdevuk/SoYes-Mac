@@ -38,8 +38,8 @@ test('only a single browser tab with audio can be used', () => {
 test('tab timing is capped, and an overloaded video queue discards stale data', () => {
   assert.equal(tabDelay(-10), 0)
   assert.equal(tabDelay(1332), 1330)
-  assert.equal(tabDelay(3010), 3000)
-  assert.equal(tabDelay(8000), 3000)
+  assert.equal(tabDelay(5400), 5400)
+  assert.equal(tabDelay(8000), 7000)
   assert.equal(tabDelay(NaN), 1800)
   const canvas = { getContext: () => ({}), width: 800, height: 600 }
   const frames = new TabFrames(canvas, () => assert.fail('unexpected error'))
@@ -49,12 +49,14 @@ test('tab timing is capped, and an overloaded video queue discards stale data', 
     type: 'key',
   })
   frames.setDelay(8000)
-  assert.equal(frames.delay, 3000)
-  frames.enqueue(chunk(1024))
+  assert.equal(frames.delay, 7000)
+  for (let i = 0; i < 211; i++) frames.enqueue(chunk(1024, 7000 - i * 33))
+  assert.equal(frames.queue.length, 211)
+  assert.equal(frames.bytes, 211 * 1024)
   frames.enqueue(chunk(12 * 1024 * 1024))
   assert.equal(frames.queue.length, 0)
   assert.equal(frames.bytes, 0)
-  frames.enqueue(chunk(1024, 3800))
+  frames.enqueue(chunk(1024, 7800))
   assert.equal(frames.queue.length, 0)
   assert.ok(frames.needKey)
   frames.enqueue(chunk(1024))

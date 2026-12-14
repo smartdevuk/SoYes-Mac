@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Clipboard, LoaderCircle, MonitorPlay, Play, Search, X } from 'lucide-react'
 import { call, useApp } from './shared'
 import { openVideo } from './Video'
-import { clampDelay } from './picture.mjs'
+import { clampDelay, ONLINE_DELAY_LIMIT } from './picture.mjs'
 import './YouTube.css'
 
 const link = /^(?:https?:\/\/|(?:www\.|music\.|m\.)?youtube\.com\/|youtu\.be\/)/i
@@ -23,7 +23,7 @@ export default function YouTube({ tabLive }) {
   const delay =
     room &&
     Math.min(
-      3000,
+      ONLINE_DELAY_LIMIT,
       clampDelay(
         prefs.webPictureDelay?.[room.coordinator] ?? prefs.pictureDelay?.[room.coordinator],
       ),

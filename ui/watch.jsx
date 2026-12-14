@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { Soundtrack } from './soundtrack.mjs'
 import { TabFrames, tabDelay, MAX_TAB_DELAY, validateTab, tabConstraints } from './tabFrames.mjs'
+import { SyncDial } from './SyncDial'
 import './watch.css'
 
 // The invitation only travels in the fragment. Exchange it once, erase
@@ -113,6 +114,7 @@ function Watch({ info }) {
     [problem, warn] = useState(''),
     [full, screen] = useState(false),
     [hidden, hide] = useState(false)
+  const [firstFrame, scheduled] = useState(0)
   const [delay, change] = useState(tabDelay(info.delay))
   const [echo, local] = useState(false)
   const [checking, check] = useState(false)
@@ -121,6 +123,7 @@ function Watch({ info }) {
   function stop(message = '') {
     const s = active.current
     active.current = null
+    scheduled(0)
     if (s) {
       s.frames?.close()
       stopTracks(s.stream)
@@ -177,6 +180,9 @@ function Watch({ info }) {
         t.addEventListener('ended', () => fail('Sharing ended.'), { once: true })
       report('Connecting')
       s.frames = new TabFrames(surface.current, fail)
+      s.frames.onFirstFrame = (tick) => {
+        if (active.current === s) scheduled(tick)
+      }
       s.frames.setDelay(delay)
       s.sound = new Soundtrack({}, [], relay, fail)
       s.sound.onStatus = (ready, connected) => {
@@ -289,7 +295,7 @@ function Watch({ info }) {
           )}
           {info.limited && (
             <p>
-              The room’s saved delay is over three seconds. This player stops at three seconds, so
+              The room’s saved delay is over seven seconds. This player stops at seven seconds, so
               the picture may still be early.
             </p>
           )}
@@ -326,11 +332,13 @@ function Watch({ info }) {
               close={() => check(false)}
             />
           )}
-          {state !== 'Live' && (
-            <div className="message">
-              {state === 'Connecting' ? 'Connecting to Sonos…' : 'Filling the speaker buffer…'}
-            </div>
-          )}
+          {state !== 'Live' ? (
+            <SyncDial
+              phase={state === 'Connecting' ? 'Connecting to Sonos…' : 'Preparing audio…'}
+            />
+          ) : firstFrame > 0 && !checking ? (
+            <SyncDial startsAt={firstFrame + delay} delay={delay} />
+          ) : null}
           <footer>
             <div className="controls">
               <span className="live">

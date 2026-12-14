@@ -138,7 +138,7 @@ with sync_playwright() as p:
         print(w.locator('body').inner_text()[:600], errors)
         raise
     delay = w.get_by_label('Picture delay in milliseconds')
-    assert delay.get_attribute('max') == '3000' and delay.input_value()=='750'
+    assert delay.get_attribute('max') == '7000' and delay.input_value()=='750'
     measure(w,750)
     # No element inside the player owns the keyboard when the picker closes.
     w.evaluate("document.activeElement.blur()")
@@ -181,15 +181,15 @@ with sync_playwright() as p:
     assert delay.input_value()=='750'
     box.get_by_role('button',name='Done').click()
     box.wait_for(state='hidden')
-    delay.fill('3000')
+    delay.fill('7000')
     assert w.get_by_label('Picture 50 ms later').is_disabled()
     w.keyboard.press('Equal')
-    assert delay.input_value()=='3000'
-    w.wait_for_timeout(3300)
-    measure(w,3000)
+    assert delay.input_value()=='7000'
+    w.wait_for_timeout(7300)
+    measure(w,7000)
     w.mouse.move(320,440)
     w.get_by_label('Picture 50 ms earlier').click()
-    assert delay.input_value()=='2950'
+    assert delay.input_value()=='6950'
     delay.fill('0')
     w.keyboard.press('Minus')
     assert delay.input_value()=='0'

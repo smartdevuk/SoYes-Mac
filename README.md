@@ -6,7 +6,7 @@ Free and open source. [MIT licence](LICENSE) for SoYes code. No SoYes account or
 
 **One player for your NAS and your Sonos rooms.** Start a mix, pick up a podcast or move the music to the kitchen from the playback menu.
 
-**[Download SoYes 3.4.0 for Mac · Universal installer](https://github.com/smartdevuk/SoYes-Mac/releases/download/v3.4.0/SoYes-3.4.0-mac-universal.pkg)** · [SHA-256](downloads/SHA256SUMS) · [Setup guide](GUIDE.md)
+**[Download SoYes 3.5.0 for Mac · Universal installer](https://github.com/smartdevuk/SoYes-Mac/releases/download/v3.5.0/SoYes-3.5.0-mac-universal.pkg)** · [SHA-256](downloads/SHA256SUMS) · [Setup guide](GUIDE.md)
 
 Built for Apple Silicon and Intel Macs running macOS 13 Ventura or later. The app is ad-hoc signed. The package is unsigned and has no Apple notarization. Gatekeeper may block it. Read [Apple’s guidance](https://support.apple.com/en-gb/102445) or [build it from source](BUILD.md) if you prefer.
 
@@ -42,9 +42,11 @@ Choose **Video → Try the 20s clip** to check lip sync without downloading a fi
 
 The chime should sound as the dot crosses the centre. If the dot gets there first, delay the picture a little more. If you hear the chime first, bring it forward. SoYes remembers the setting for the main room. [How it works and what can affect it](GUIDE.md#video-sync)
 
-[![SoYes playing the timing reference with a room-specific picture delay](docs/film.png)](docs/film.png)
+**Syncing with Sonos** shows how long until the picture starts. Watch the ring count down in seconds and milliseconds after pressing Play or jumping to another scene. This works for both local files and YouTube.
 
-**[Watch YouTube in SoYes](GUIDE.md#watch-youtube-in-soyes).** Choose a room and open **Video**. Search by name or paste a link, including a start time. Pick a video and choose **Measure** to match three chimes to your speakers, or **Play on** to start watching. Switch to full screen, scrub or jump ten seconds in either direction. Your YouTube picture delay is saved per room, up to three seconds.
+[![The SoYes player counting down to the start of the picture with a 5400 ms room delay](docs/film.png)](docs/film.png)
+
+**[Watch YouTube in SoYes](GUIDE.md#watch-youtube-in-soyes).** Choose a room and open **Video**. Search by name or paste a link, including a start time. Pick a video and choose **Measure** to match three chimes to your speakers, or **Play on** to start watching. Switch to full screen, scrub or jump ten seconds in either direction. Your YouTube picture delay is saved per room, up to seven seconds.
 
 Public recordings play directly in the SoYes player. The signed-out interface is unofficial and some videos may be unavailable. For another website, see [sharing a browser tab](GUIDE.md#watch-a-browser-tab-beta).
 

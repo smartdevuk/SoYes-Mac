@@ -326,14 +326,6 @@ input {
   opacity: 1;
   pointer-events: auto;
 }
-.message {
-  background: #0a131ee8;
-  color: #c1ffef;
-  border: 1px solid #ffffff17;
-  position: relative;
-  padding: 16px 24px;
-  border-radius: 14px;
-}
 @media (max-width: 520px) {
   .live {
     display: none;

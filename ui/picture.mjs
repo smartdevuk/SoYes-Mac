@@ -1,3 +1,6 @@
+export const ONLINE_DELAY_LIMIT = 7000
+export const LOCAL_DELAY_LIMIT = 8000
+
 // Hold a new seek target immediately, then follow the buffered speaker's
 // timeline as the corresponding audio starts or pauses.
 export class PictureClock {
@@ -19,19 +22,43 @@ export class PictureClock {
     this.count = Math.min(this.count + 1, this.samples.length)
   }
 
-  at(tick, delay) {
-    const max = this.samples.length
-    for (let i = 0; i < this.count; i++) {
-      const point = this.samples[(this.index + max - i - 1) % max]
-      const age = tick - clampDelay(delay) - point.tick
-      if (age >= 0) {
-        return {
-          seconds: point.seconds + (point.playing ? Math.min(45, age) / 1000 : 0),
-          playing: point.playing && age < 140,
-        }
-      }
+  // Split the circular history at the audible time. A 7 s delay spans
+  // hundreds of samples, but only the neighbouring samples matter here.
+  upperBound(wanted) {
+    let lo = 0,
+      hi = this.count
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (this.point(mid).tick <= wanted) lo = mid + 1
+      else hi = mid
     }
-    return { seconds: this.anchor, playing: false }
+    return lo
+  }
+  point(offset) {
+    const n = this.samples.length
+    return this.samples[(this.index + n - this.count + offset) % n]
+  }
+  at(tick, delay) {
+    const wanted = tick - clampDelay(delay)
+    const end = this.upperBound(wanted)
+    if (!end) return { seconds: this.anchor, playing: false }
+    const point = this.point(end - 1)
+    const age = wanted - point.tick
+    return {
+      seconds: point.seconds + (point.playing ? Math.min(45, age) / 1000 : 0),
+      playing: point.playing && age < 140,
+    }
+  }
+
+  // Only an advancing sample schedules a picture. Silence during a
+  // connection, decoder stall or seek has no countdown of its own.
+  startsAt(tick, delay) {
+    const offset = clampDelay(delay)
+    for (let i = this.upperBound(tick - offset); i < this.count; i++) {
+      const point = this.point(i)
+      if (point.playing) return point.tick + offset
+    }
+    return 0
   }
 }
 
@@ -41,12 +68,12 @@ export const destination = (seconds, duration) =>
     : 0
 
 export const clampDelay = (n) =>
-  Number.isFinite(n) ? Math.min(8000, Math.max(0, Math.round(n / 10) * 10)) : 1800
+  Number.isFinite(n) ? Math.min(LOCAL_DELAY_LIMIT, Math.max(0, Math.round(n / 10) * 10)) : 1800
 
 export function estimate(samples) {
   if (samples.length !== 3 || !samples.every(Number.isFinite)) return null
   const [a, b, c] = [...samples].sort((x, y) => x - y)
-  if (a < 90 || c > 8500 || Math.min(b - a, c - b) > 280) return null
+  if (a < 90 || c > LOCAL_DELAY_LIMIT + 500 || Math.min(b - a, c - b) > 280) return null
   // Tapping adds reaction time. Give an editable estimate, never a
   // promise about the actual speaker's buffer depth.
   return clampDelay(b - 180)

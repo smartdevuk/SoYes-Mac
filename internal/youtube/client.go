@@ -80,7 +80,7 @@ func (c *Client) post(ctx context.Context, method string, body object, out any) 
 		return unavailable
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "SoYes/3.4")
+	req.Header.Set("User-Agent", "SoYes/3.5")
 	if method == "player" {
 		req.Header.Set("User-Agent", playerUA)
 		req.Header.Set("X-YouTube-Client-Name", "101")

@@ -1,6 +1,10 @@
 // Tab-only display delay. Compressed frames stay in a small RAM queue.
 // The selected surface is never persisted, uploaded or read via a site API.
-export const MAX_TAB_DELAY = 3000
+import { ONLINE_DELAY_LIMIT } from './picture.mjs'
+export const MAX_TAB_DELAY = ONLINE_DELAY_LIMIT
+// Even a source producing one frame every 25 ms fits at maximum delay.
+// The byte limit below still caps the compressed queue at 12 MiB.
+const MAX_QUEUED_FRAMES = Math.ceil((MAX_TAB_DELAY + 500) / 25)
 export function tabDelay(value) {
   return Number.isFinite(value)
     ? Math.max(0, Math.min(MAX_TAB_DELAY, Math.round(value / 10) * 10))
@@ -115,7 +119,7 @@ export class TabFrames {
     if (this.closed) return
     const now = performance.now()
     if (
-      this.queue.length > 120 ||
+      this.queue.length >= MAX_QUEUED_FRAMES ||
       this.bytes + chunk.byteLength > 12 * 1024 * 1024 ||
       now - chunk.timestamp / 1000 > MAX_TAB_DELAY + 250
     ) {
@@ -123,6 +127,7 @@ export class TabFrames {
       return
     }
     this.queue.push(chunk)
+    if (!this.shown && this.queue.length === 1) this.onFirstFrame?.(chunk.timestamp / 1000)
     this.bytes += chunk.byteLength
     this.drain()
   }
@@ -135,6 +140,7 @@ export class TabFrames {
     this.bytes = 0
     this.lastKey = -Infinity
     this.needKey = true
+    if (!this.shown) this.onFirstFrame?.(0)
   }
   drain() {
     clearTimeout(this.next)
@@ -172,6 +178,7 @@ export class TabFrames {
         this.canvas.height = frame.displayHeight
       }
       this.ctx.drawImage(frame, 0, 0)
+      if (!this.shown) this.onFirstFrame?.(0)
       this.shown = true
     } finally {
       frame.close()

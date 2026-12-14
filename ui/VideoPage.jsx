@@ -201,7 +201,7 @@ export default function VideoPage() {
               <MonitorPlay />
               Other browser tabs <small>Beta</small>
             </h2>
-            <p>Share a Chrome or Edge tab with sound. Adjust the picture by up to three seconds.</p>
+            <p>Share a Chrome or Edge tab with sound. Adjust the picture by up to seven seconds.</p>
           </div>
           {!tab?.live && (
             <button className="btn" disabled={!!busy} onClick={() => act('tab')}>
