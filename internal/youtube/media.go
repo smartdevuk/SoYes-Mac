@@ -16,7 +16,7 @@ import (
 // A small fixed upper bound keeps a seek from pulling the rest of a movie.
 const window = 2 << 20
 
-var streamUnavailable = errors.New("YouTube couldn’t load this stream. Try again or choose another video.")
+var streamUnavailable = errors.New("YouTube declined this stream. Your room hasn’t changed. Try again later or choose another video.")
 
 // A user may explicitly retry a transport error. Avoid retry prompts for
 // age gates, login, unsupported streams or rate-limited connections.
@@ -25,6 +25,7 @@ func CanRetry(err error) bool {
 }
 
 type reader struct {
+	guest             *guest
 	ctx               context.Context
 	transport         http.RoundTripper
 	t                 track
@@ -86,6 +87,10 @@ func (r *reader) open(size int64) error {
 			return rateLimited
 		}
 		if resp.StatusCode == 403 {
+			// A late read can expire only its own playback session.
+			if r.guest != nil {
+				r.guest.refused.Store(true)
+			}
 			return streamUnavailable
 		}
 		return unsupported
@@ -120,10 +125,14 @@ func (r *reader) Read(p []byte) (int, error) {
 func probe(ctx context.Context, transport http.RoundTripper, s *session) error {
 	ctx, cancel := context.WithTimeout(ctx, 9*time.Second)
 	defer cancel()
-	ch := make(chan error, 2)
-	for _, t := range []track{s.video, s.audio} {
+	tracks := []track{s.video}
+	if s.video != s.audio {
+		tracks = append(tracks, s.audio)
+	}
+	ch := make(chan error, len(tracks))
+	for _, t := range tracks {
 		go func() {
-			r := reader{ctx: ctx, transport: transport, t: t, offset: t.size / 2}
+			r := reader{guest: s.guest, ctx: ctx, transport: transport, t: t, offset: t.size / 2}
 			defer r.close()
 			err := r.open(1024)
 			if err == nil {
@@ -134,12 +143,18 @@ func probe(ctx context.Context, transport http.RoundTripper, s *session) error {
 			ch <- err
 		}()
 	}
-	for range 2 {
+	// Do not refresh if the other request failed for another reason,
+	// particularly a rate limit. A muxed file needs only one check.
+	var refused error
+	for range tracks {
 		if err := <-ch; err != nil {
-			return err
+			if !errors.Is(err, streamUnavailable) {
+				return err
+			}
+			refused = err
 		}
 	}
-	return nil
+	return refused
 }
 
 func (c *Client) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -163,7 +178,7 @@ func (c *Client) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	stop := context.AfterFunc(s.ctx, cancel)
 	defer stop()
-	src := &reader{ctx: ctx, t: t, transport: c.transport}
+	src := &reader{guest: s.guest, ctx: ctx, t: t, transport: c.transport}
 	defer src.close()
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Content-Type", t.kind)

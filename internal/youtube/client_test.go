@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 const clipID = "aqz-KE-bpKQ"
@@ -148,7 +149,7 @@ func TestSession(t *testing.T) {
 		c.ServeHTTP(w, r)
 		return w
 	}
-	if w := get("HEAD", key+"/video", ""); w.Code != 200 || w.Body.Len() != 0 || bytesRead.Load() != 2048 {
+	if w := get("HEAD", key+"/video", ""); w.Code != 200 || w.Body.Len() != 0 || bytesRead.Load() != 1024 {
 		t.Fatal("HEAD or probe exceeded bounds")
 	}
 	if get("GET", "wrong/video", "").Code != 404 || get("GET", key+"/other", "").Code != 404 {
@@ -171,7 +172,7 @@ func TestSession(t *testing.T) {
 }
 func TestRefusedPlayback(t *testing.T) {
 	for _, status := range []string{"LOGIN_REQUIRED", "UNPLAYABLE", "ERROR"} {
-		c := Client{visitor: "session", transport: rt(func(r *http.Request) (*http.Response, error) {
+		c := Client{verified: &guest{id: "session", until: time.Now().Add(time.Hour)}, transport: rt(func(r *http.Request) (*http.Response, error) {
 			return response(200, "application/json", "", []byte(`{"playabilityStatus":{"status":"`+status+`"}}`)), nil
 		})}
 		v, e := c.Lookup(context.Background(), "youtu.be/"+clipID)

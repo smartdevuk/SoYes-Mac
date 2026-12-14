@@ -2,7 +2,7 @@ name: Desktop release checks
 on:
   workflow_dispatch:
   push:
-    branches: [build/release-3.5]
+    branches: [build/release-3.5.1]
 
 permissions:
   contents: read
@@ -58,5 +58,5 @@ jobs:
           retention-days: 7
           path: |
             downloads/SHA256SUMS
-            downloads/SoYes-3.5.0-mac-universal.pkg
+            downloads/SoYes-3.5.1-mac-universal.pkg
             NOTICES.txt

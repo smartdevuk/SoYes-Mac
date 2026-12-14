@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -29,7 +30,8 @@ var rateLimited = errors.New("YouTube has paused requests from this connection. 
 
 type Client struct {
 	mu        sync.Mutex
-	visitor   string
+	opening   chan struct{}
+	verified  *guest // only accessed by the active lookup
 	now       *session
 	transport http.RoundTripper // optional deterministic transport for tests
 }
@@ -45,7 +47,14 @@ type Movie struct {
 	Quality string `json:"quality"`
 	Start   int    `json:"start"`
 }
+type guest struct {
+	id      string
+	until   time.Time
+	refused atomic.Bool
+}
+
 type session struct {
+	guest        *guest
 	key          string
 	video, audio track
 	until        time.Time
@@ -59,10 +68,7 @@ func nonce(n int) string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
-func (c *Client) post(ctx context.Context, method string, body object, out any) error {
-	c.mu.Lock()
-	visitor := c.visitor
-	c.mu.Unlock()
+func (c *Client) post(ctx context.Context, method, visitor string, body object, out any) error {
 	client := object{"clientName": "WEB", "clientVersion": webVersion, "hl": "en", "gl": "GB"}
 	if method == "player" {
 		client = object{"clientName": "VISIONOS", "clientVersion": "1.02", "hl": "en", "gl": "GB", "deviceMake": "Apple", "deviceModel": "RealityDevice17,1", "osName": "visionOS", "osVersion": "26.5.23O471", "platform": "MOBILE", "clientScreen": "WATCH", "utcOffsetMinutes": 0}
@@ -112,16 +118,23 @@ func (c *Client) post(ctx context.Context, method string, body object, out any) 
 	return nil
 }
 
-// Reuse the same anonymous visitor for search and play, only in memory.
-func (c *Client) remember(data object) {
-	s := str(field(data, "responseContext"), "visitorData")
-	if len(s) > 0 && len(s) <= 4096 && !strings.ContainsAny(s, "\r\n") {
-		c.mu.Lock()
-		if c.visitor == "" {
-			c.visitor = s
-		}
-		c.mu.Unlock()
+// A successful search does not establish that the visitor can play media.
+// Only cache a playback session once both tracks have served real ranges.
+func (c *Client) begin(ctx context.Context) (*guest, error) {
+	var data object
+	if e := c.post(ctx, "visitor_id", "", object{}, &data); e != nil {
+		return nil, e
 	}
+	id := str(field(data, "responseContext"), "visitorData")
+	if len(id) == 0 || len(id) > 4096 {
+		return nil, unavailable
+	}
+	for _, ch := range id {
+		if ch < 33 || ch > 126 {
+			return nil, unavailable
+		}
+	}
+	return &guest{id: id, until: time.Now().Add(4 * time.Hour)}, nil
 }
 
 func (c *Client) Lookup(ctx context.Context, input string) (Result, error) {
@@ -131,28 +144,60 @@ func (c *Client) Lookup(ctx context.Context, input string) (Result, error) {
 	}
 	if id == "" {
 		var data object
-		e = c.post(ctx, "search", object{"query": query, "params": "EgIQAQ%3D%3D"}, &data)
+		e = c.post(ctx, "search", "", object{"query": query, "params": "EgIQAQ%3D%3D"}, &data)
 		if e != nil {
 			return Result{}, e
 		}
 		if field(data, "contents") == nil {
 			return Result{}, unavailable
 		}
-		c.remember(data)
 		return Result{Videos: hits(data)}, nil
 	}
+
+	// Serialize opening, without locking out searches, close or media
+	// requests. A cancelled opener should not cost a second network call.
 	c.mu.Lock()
-	need := c.visitor == ""
+	if c.opening == nil {
+		c.opening = make(chan struct{}, 1)
+	}
+	gate := c.opening
 	c.mu.Unlock()
-	if need {
-		var data object
-		if e = c.post(ctx, "visitor_id", object{}, &data); e != nil {
+	select {
+	case gate <- struct{}{}:
+		defer func() { <-gate }()
+	case <-ctx.Done():
+		return Result{}, unavailable
+	}
+	if ctx.Err() != nil {
+		return Result{}, unavailable
+	}
+	g := c.verified
+	if g == nil || g.refused.Load() || !time.Now().Before(g.until) {
+		c.verified = nil
+		g, e = c.begin(ctx)
+		if e != nil {
 			return Result{}, e
 		}
-		c.remember(data)
 	}
+	// Only a refused media range following an OK player response can
+	// cause a single re-resolution. Never retry restrictions or 429s.
+	result, e := c.open(ctx, g, id, seconds)
+	if !errors.Is(e, streamUnavailable) || ctx.Err() != nil {
+		return result, e
+	}
+	next, err := c.begin(ctx)
+	if err != nil {
+		return Result{}, err
+	}
+	if next.id == g.id {
+		return Result{}, streamUnavailable
+	}
+	return c.open(ctx, next, id, seconds)
+}
+
+func (c *Client) open(ctx context.Context, g *guest, id string, seconds int) (Result, error) {
 	var data player
-	if e = c.post(ctx, "player", object{"videoId": id, "contentPlaybackNonce": nonce(12), "t": nonce(9)}, &data); e != nil {
+	if e := c.post(ctx, "player", g.id, object{"videoId": id, "contentPlaybackNonce": nonce(12), "t": nonce(9)}, &data); e != nil {
 		return Result{}, e
 	}
 	if data.PlayabilityStatus.Status == "LOGIN_REQUIRED" {
@@ -174,16 +219,20 @@ func (c *Client) Lookup(ctx context.Context, input string) (Result, error) {
 	if seconds >= video.duration/1000 {
 		seconds = 0
 	}
-	s := &session{key: nonce(24), video: video, audio: audio, until: time.Now().Add(5 * time.Hour)}
+	s := &session{guest: g, key: nonce(24), video: video, audio: audio, until: time.Now().Add(5 * time.Hour)}
 	if expiration, _ := strconv.Atoi(data.StreamingData.ExpiresInSeconds); expiration > 0 && expiration < 5*3600 {
 		s.until = time.Now().Add(time.Duration(expiration) * time.Second)
 	}
 	if err := probe(ctx, c.transport, s); err != nil {
+		if g.refused.Load() {
+			c.verified = nil
+		}
 		return Result{}, err
 	}
 	if ctx.Err() != nil {
 		return Result{}, unavailable
 	}
+	c.verified = g
 	s.ctx, s.cancel = context.WithCancel(context.Background())
 	c.mu.Lock()
 	if c.now != nil {

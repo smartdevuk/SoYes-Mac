@@ -6,7 +6,7 @@ Free and open source. [MIT licence](LICENSE) for SoYes code. No SoYes account or
 
 **One player for your NAS and your Sonos rooms.** Start a mix, pick up a podcast or move the music to the kitchen from the playback menu.
 
-**[Download SoYes 3.5.0 for Mac · Universal installer](https://github.com/smartdevuk/SoYes-Mac/releases/download/v3.5.0/SoYes-3.5.0-mac-universal.pkg)** · [SHA-256](downloads/SHA256SUMS) · [Setup guide](GUIDE.md)
+**[Download SoYes 3.5.1 for Mac · Universal installer](https://github.com/smartdevuk/SoYes-Mac/releases/download/v3.5.1/SoYes-3.5.1-mac-universal.pkg)** · [SHA-256](downloads/SHA256SUMS) · [Setup guide](GUIDE.md)
 
 Built for Apple Silicon and Intel Macs running macOS 13 Ventura or later. The app is ad-hoc signed. The package is unsigned and has no Apple notarization. Gatekeeper may block it. Read [Apple’s guidance](https://support.apple.com/en-gb/102445) or [build it from source](BUILD.md) if you prefer.
 
