@@ -154,7 +154,7 @@ export class Movie extends Soundtrack {
       }
     }
     if (!this.holdStart && !this.waitingForSeek && !s.seeking) {
-      this.clock.push(now, s.currentTime, this.moving && !s.paused)
+      this.clock.observe(now, s.currentTime, this.moving && !s.paused)
     }
     if (this.previewAt !== undefined && this.ready) {
       this.showPreview()

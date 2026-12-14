@@ -30,6 +30,18 @@ with sync_playwright() as tools:
       // Keep timing diagnostics independent of the player clock. Media time
       // can stall on an overloaded test machine while wall time continues.
       window.trace=[]
+      // Compare against the first advancing media cursor, not the
+      // "playing" event. A headless output device may start late.
+      window.watchMotion=(origin)=>{
+        window.startedAt=null
+        clearInterval(window.probe)
+        window.probe=setInterval(()=>{
+          if(!window.sound.paused && window.sound.currentTime>origin+.003){
+            window.startedAt=performance.now()
+            clearInterval(window.probe)
+          }
+        },12)
+      }
       function sample(){
         const a=window.sound,v=document.querySelector('.videoSync video')
         if(!a||!v)return
@@ -59,7 +71,7 @@ with sync_playwright() as tools:
         return float(number.inner_text())
     def deadline():
         return number.evaluate('el=>performance.now()+Number(el.innerText)*1000')
-    def running(due=None):
+    def running(due=None,delay=0):
         w.wait_for_function("""()=>{const v=document.querySelector('.videoSync video')
             return !v.paused && !v.seeking && !window.sound.paused}""")
         expect(dial).to_be_hidden()
@@ -67,6 +79,13 @@ with sync_playwright() as tools:
             error=w.evaluate("t=>window.videoPlay-t",due)
             print('Countdown to picture play event',round(error,1),'ms difference',flush=True)
             assert abs(error)<200,error
+            lag=w.evaluate("()=>window.videoPlay-window.startedAt")
+            print('First audio movement to picture play',round(lag,1),'ms',flush=True)
+            assert abs(lag-delay)<160,lag
+            # Also check steady-state sync once both decoders are playing.
+            # Resizing the viewport above can briefly stall a WebKit decoder.
+            w.wait_for_timeout(1400)
+            assert picture.evaluate('v=>!v.paused && !window.sound.paused')
         return picture.evaluate('v=>window.sound.currentTime-v.currentTime')
     try:
         w.goto(sys.stdin.readline().strip())
@@ -78,6 +97,7 @@ with sync_playwright() as tools:
         expect(slider).to_have_attribute('max','8000')
         expect(slider).to_have_value('5400')
         expect(dial).to_be_hidden()
+        w.evaluate('watchMotion(0)')
         play.click()
         a=read()
         assert 4.4<a<=5.4,a
@@ -99,7 +119,7 @@ with sync_playwright() as tools:
         w.wait_for_timeout(120)
         new=read()
         assert .85<new-old<1.75,(old,new)
-        gap=running(deadline())
+        gap=running(deadline(),7000)
         assert 6.8<gap<7.45,gap
         print('PASS 5.4 s countdown, changed to 7 s, picture started',round(gap,3),'s behind audio',flush=True)
 
@@ -129,6 +149,7 @@ with sync_playwright() as tools:
         w.wait_for_timeout(350)
         expect(dial).to_be_hidden()
         assert picture.evaluate('v=>v.paused && Math.abs(v.currentTime-4)<.18')
+        w.evaluate('watchMotion(4)')
         play.click()
         assert read()>4.6
         if not os.getenv('SOYES_WEBKIT'):
@@ -137,7 +158,7 @@ with sync_playwright() as tools:
             expect(dial).to_be_visible()
             w.keyboard.press('Escape')
             expect(btn('Full screen')).to_be_visible()
-        gap=running(deadline())
+        gap=running(deadline(),5400)
         assert 5.15<gap<5.85,gap
         print('PASS scrubbing, repeated seek, pause, paused seek and resume',round(gap,3),'s',flush=True)
 

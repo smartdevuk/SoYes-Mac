@@ -8,12 +8,25 @@ export class PictureClock {
   index = 0
   count = 0
   anchor = 0
+  advancedAt = -Infinity
 
   // After a deliberate jump there are no valid samples before the new
   // cursor. Show that frame until its soundtrack reaches the speakers.
   reset(seconds = 0) {
     this.index = this.count = 0
     this.anchor = seconds
+    this.advancedAt = -Infinity
+  }
+
+  // WebKit can fire "playing" hundreds of milliseconds before its
+  // media cursor moves. Require real progress first, then tolerate
+  // harmless rounding between samples. Never infer motion from volume,
+  // since a film may open in complete silence.
+  observe(tick, seconds, requested) {
+    const previous = this.count ? this.point(this.count - 1).seconds : this.anchor
+    if (!requested) this.advancedAt = -Infinity
+    else if (seconds - previous > 0.001) this.advancedAt = tick
+    this.push(tick, seconds, requested && tick - this.advancedAt < 140)
   }
 
   push(tick, seconds, playing) {
