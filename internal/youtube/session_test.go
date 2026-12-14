@@ -166,6 +166,24 @@ func TestNoRenewalForRestrictedPlayerOrRateLimit(t *testing.T) {
 	}
 }
 
+func TestGuestPaddingForPlayer(t *testing.T) {
+	for encoded, want := range map[string]string{
+		"a+b%3D": "a+b=", "a+b%3d": "a+b=", "a+b=": "a+b=",
+		"ab%3D%3d": "ab==", "ab==": "ab==", "abcd": "abcd",
+	} {
+		f := &playbackTest{fixed: &encoded}
+		c := &Client{transport: f}
+		for _, id := range []string{clipID, "abcdefghijk"} {
+			if _, err := c.Lookup(context.Background(), "youtu.be/"+id); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if f.starts != 1 || !reflect.DeepEqual(f.guests, []string{want, want}) {
+			t.Fatalf("for %q got %q", encoded, f.guests)
+		}
+	}
+}
+
 func TestUnusableGuestCannotTriggerRepeatLookups(t *testing.T) {
 	for _, value := range []string{"", "bad id", "line\nbreak", strings.Repeat("x", 4097), "same"} {
 		f := &playbackTest{fixed: &value, replies: map[string]int{"same-video": 403}}

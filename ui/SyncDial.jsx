@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef } from 'react'
 import './SyncDial.css'
 
-// Only the dial paints on animation frames. Keep the transport, captions
+// Only the dial ticks between player updates. Keep the transport, captions
 // and screen reader announcements independent of the changing digits.
 export function SyncDial({ startsAt = 0, delay = 0, phase }) {
   const dial = useRef(),
@@ -11,25 +11,22 @@ export function SyncDial({ startsAt = 0, delay = 0, phase }) {
     dial.current.hidden = false
     if (!startsAt) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    let frame,
-      previous = -Infinity
+    // Decoding a large first frame can hold animation callbacks even as
+    // the audio clock advances. Read the deadline afresh on every tick.
+    const interval = reduced ? 200 : 33
+    let timer
     function paint() {
-      const now = performance.now()
-      const remaining = Math.ceil(startsAt - now)
+      const remaining = Math.ceil(startsAt - performance.now())
       if (remaining <= 0) {
         dial.current.hidden = true
         return
       }
-      if (now - previous >= (reduced ? 200 : 30)) {
-        previous = now
-        time.current.textContent = (remaining / 1000).toFixed(3)
-        arc.current.style.strokeDashoffset = String(Math.max(0, 1 - remaining / Math.max(delay, 1)))
-        dial.current.hidden = false
-      }
-      frame = requestAnimationFrame(paint)
+      time.current.textContent = (remaining / 1000).toFixed(3)
+      arc.current.style.strokeDashoffset = String(Math.max(0, 1 - remaining / Math.max(delay, 1)))
+      timer = setTimeout(paint, Math.min(interval, remaining))
     }
     paint()
-    return () => cancelAnimationFrame(frame)
+    return () => clearTimeout(timer)
   }, [startsAt, delay])
   return (
     <div

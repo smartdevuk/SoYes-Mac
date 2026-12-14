@@ -134,6 +134,9 @@ func (c *Client) begin(ctx context.Context) (*guest, error) {
 			return nil, unavailable
 		}
 	}
+	// The visitor response escapes Base64 padding. The player expects
+	// the raw value in both places. Form decoding would corrupt '+'.
+	id = strings.ReplaceAll(strings.ReplaceAll(id, "%3D", "="), "%3d", "=")
 	return &guest{id: id, until: time.Now().Add(4 * time.Hour)}, nil
 }
 

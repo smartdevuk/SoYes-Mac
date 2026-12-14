@@ -146,6 +146,14 @@ with sync_playwright() as p:
                 })
               }
             }""")
+        # Simulate a video compositor holding animation callbacks while the
+        # soundtrack starts. The counter must still follow the audio clock.
+        if not live and delay>=2500:
+            w.evaluate("""()=>{
+                window.originalFrame=window.requestAnimationFrame
+                window.requestAnimationFrame=callback=>document.querySelector('.syncDial.counting')
+                    ? setTimeout(()=>callback(performance.now()),950) : window.originalFrame(callback)
+            }""")
         play.click()
         if not live and not os.getenv('SOYES_WEBKIT'):
             expect(btn('Enable audio')).to_be_visible()
@@ -153,6 +161,8 @@ with sync_playwright() as p:
             btn('Enable audio').click()
         expect(w.locator('.moviePlay')).to_contain_text('Pause',timeout=20000)
         countdown('play')
+        if not live and delay>=2500:
+            w.evaluate("()=>{window.requestAnimationFrame=window.originalFrame; delete window.originalFrame}")
         w.wait_for_function("()=>document.querySelector('.videoSync video').currentTime>1")
         expect(w.locator('.syncDial.counting')).to_be_hidden()
         w.wait_for_timeout(900)
