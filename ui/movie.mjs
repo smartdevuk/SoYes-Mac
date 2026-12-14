@@ -116,10 +116,10 @@ export class Movie extends Soundtrack {
       return
     }
     if (this.sound.ended) this.seek(0)
-    if (
-      this.online &&
-      (this.picture.seeking || this.sound.seeking || this.picture.readyState < 2)
-    ) {
+    // A metadata-only WebKit video may not decode its first frame
+    // until playback begins. Wait for outstanding seeks, not for a
+    // paused decoder that itself needs the picture clock to start.
+    if (this.online && (this.picture.seeking || this.sound.seeking)) {
       this.resumeAfterSeek = true
       this.seekStarted = performance.now()
       return

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { Movie } from '../ui/movie.mjs'
 import { PictureClock, destination } from '../ui/picture.mjs'
 import { nextAudioBatch, Soundtrack } from '../ui/soundtrack.mjs'
 import { TabFrames, tabConstraints, tabDelay, validateTab } from '../ui/tabFrames.mjs'
@@ -106,4 +107,33 @@ test('a burst after a window resize drains without waiting, reordering or losing
   const pending = [large, large]
   assert.equal(nextAudioBatch(pending), large)
   assert.deepEqual(pending, [large])
+})
+
+test('metadata alone permits first play while a real online seek waits for its frame', async () => {
+  let starts = 0
+  const movie = Object.create(Movie.prototype)
+  Object.assign(movie, {
+    online: true,
+    ready: true,
+    closed: false,
+    context: { state: 'running' },
+    picture: { readyState: 1, seeking: false },
+    sound: {
+      paused: true,
+      seeking: false,
+      play() {
+        starts++
+      },
+      pause() {},
+    },
+  })
+  await movie.toggle()
+  assert.equal(starts, 1)
+  movie.picture.seeking = true
+  await movie.toggle()
+  assert.equal(starts, 1)
+  assert.ok(movie.resumeAfterSeek)
+  await movie.toggle()
+  assert.equal(movie.playing, false)
+  assert.equal(starts, 1)
 })

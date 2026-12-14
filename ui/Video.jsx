@@ -472,7 +472,7 @@ function Player({ file, room, group, done }) {
           playsInline
           muted
           ref={screen}
-          preload={online ? 'metadata' : 'auto'}
+          preload={online && !started ? 'metadata' : 'auto'}
           style={{ objectFit: fill ? 'cover' : 'contain' }}
           onLoadedMetadata={inspect}
           onLoadedData={inspect}
